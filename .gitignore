@@ -1,5 +1,11 @@
 node_modules/
 dist/
+target/
+bin/
+__pycache__/
+*.pyc
+.venv/
 .env
+.env.*
 *.log
 .DS_Store
