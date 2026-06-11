@@ -1,4 +1,5 @@
 import express from 'express';
+import type { Request, Response, NextFunction } from 'express';
 
 export function createApp() {
   const app = express();
@@ -6,6 +7,15 @@ export function createApp() {
 
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok', service: 'marketplace-api' });
+  });
+
+  app.use((_req, res) => {
+    res.status(404).json({ error: 'not found' });
+  });
+
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    console.error(err);
+    res.status(500).json({ error: 'internal error' });
   });
 
   return app;

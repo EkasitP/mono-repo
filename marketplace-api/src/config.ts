@@ -1,5 +1,5 @@
 export const config = {
-  port: Number(process.env.PORT ?? 4000),
+  port: Number(process.env.PORT || 4000),
   databaseUrl: process.env.DATABASE_URL ?? 'postgresql://marketplace:marketplace@localhost:5432/marketplace',
   redisUrl: process.env.REDIS_URL ?? 'redis://localhost:6379',
   rabbitUrl: process.env.RABBITMQ_URL ?? 'amqp://guest:guest@localhost:5672',
