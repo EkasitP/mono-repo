@@ -1,22 +1,33 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { publish, assertExchange } = vi.hoisted(() => ({
+const { publish, assertExchange, connect } = vi.hoisted(() => ({
   publish: vi.fn(),
   assertExchange: vi.fn(),
+  connect: vi.fn(),
 }));
 
 vi.mock('amqplib', () => ({
-  default: {
-    connect: vi.fn().mockResolvedValue({
-      createChannel: vi.fn().mockResolvedValue({ assertExchange, publish }),
-    }),
-  },
+  default: { connect },
 }));
 
 import { publishOrderPlaced } from '../src/events/publisher.js';
 
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
 describe('publishOrderPlaced', () => {
+  it('rejects when broker is unreachable and resets for retry', async () => {
+    connect.mockRejectedValueOnce(new Error('ECONNREFUSED'));
+    await expect(
+      publishOrderPlaced({ orderId: 'o0', userId: 'u0', items: [] }),
+    ).rejects.toThrow('ECONNREFUSED');
+  });
+
   it('publishes to marketplace exchange with order.placed routing key', async () => {
+    connect.mockResolvedValue({
+      createChannel: vi.fn().mockResolvedValue({ assertExchange, publish }),
+    });
     const event = {
       orderId: 'o1',
       userId: 'u1',
@@ -24,6 +35,7 @@ describe('publishOrderPlaced', () => {
     };
     await publishOrderPlaced(event);
 
+    expect(connect).toHaveBeenCalledTimes(1);
     expect(assertExchange).toHaveBeenCalledWith('marketplace', 'topic', { durable: true });
     expect(publish).toHaveBeenCalledTimes(1);
     const [exchange, routingKey, buffer, opts] = publish.mock.calls[0];
