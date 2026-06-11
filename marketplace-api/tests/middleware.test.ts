@@ -41,4 +41,15 @@ describe('auth middleware', () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ userId: 'u1' });
   });
+
+  it('multi-role guard passes any listed role', async () => {
+    const app = express();
+    app.get('/staff', requireAuth, requireRole('ADMIN', 'STORE_OWNER'), (req, res) => {
+      res.json({ role: req.user!.role, storeId: req.user!.storeId });
+    });
+    const token = signToken({ sub: 'u2', role: 'STORE_OWNER', storeId: 's1' });
+    const res = await request(app).get('/staff').set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ role: 'STORE_OWNER', storeId: 's1' });
+  });
 });

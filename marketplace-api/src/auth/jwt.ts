@@ -3,6 +3,8 @@ import { config } from '../config.js';
 
 export type RoleName = 'ADMIN' | 'STORE_OWNER' | 'CUSTOMER';
 
+const ROLES: RoleName[] = ['ADMIN', 'STORE_OWNER', 'CUSTOMER'];
+
 export type TokenClaims = {
   sub: string;
   role: RoleName;
@@ -14,5 +16,14 @@ export function signToken(claims: TokenClaims): string {
 }
 
 export function verifyToken(token: string): TokenClaims {
-  return jwt.verify(token, config.jwtSecret) as TokenClaims;
+  const decoded = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
+  if (
+    typeof decoded !== 'object' ||
+    decoded === null ||
+    typeof decoded.sub !== 'string' ||
+    !ROLES.includes((decoded as { role?: RoleName }).role as RoleName)
+  ) {
+    throw new Error('invalid token payload');
+  }
+  return decoded as TokenClaims;
 }
