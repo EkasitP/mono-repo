@@ -5,13 +5,13 @@ See `docs/superpowers/specs/2026-06-11-marketplace-monorepo-design.md` for the f
 
 ## Services
 
-| Folder | Stack | Role | Port |
-|---|---|---|---|
-| `marketplace-api` | Node + Express | Auth, RBAC, stores, products, orders, gateway | 4000 |
-| `inventory-api` | Go | Stock levels (plan 2) | 4001 |
-| `pricing-api` | Rust + axum | Prices + history (plan 3) | 4002 |
-| `recommendation-api` | Python + FastAPI | Suggestions (plan 4) | 4003 |
-| `marketplace-web` | React + Vite | Storefront (plan 5) | 3000 |
+| Folder | Stack | Role | Port | Status |
+|---|---|---|---|---|
+| `marketplace-api` | Node + Express | Auth, RBAC, stores, products, orders, gateway | 4000 | ✅ plan 1 |
+| `inventory-api` | Go | Stock levels | 4001 | ⏳ plan 2 |
+| `pricing-api` | Rust + axum | Prices + history | 4002 | ⏳ plan 3 |
+| `recommendation-api` | Python + FastAPI | Suggestions | 4003 | ⏳ plan 4 |
+| `marketplace-web` | React + Vite | Storefront | 3000 | ⏳ plan 5 |
 
 ## Quickstart
 
