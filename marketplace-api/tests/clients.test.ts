@@ -23,6 +23,13 @@ describe('pricing client', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('ECONNREFUSED')));
     expect(await getPrice('p1')).toBeNull();
   });
+
+  it('returns null when price field is malformed', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ productId: 'p1', price: 'free' }), { status: 200 }),
+    ));
+    expect(await getPrice('p1')).toBeNull();
+  });
 });
 
 describe('inventory client', () => {
@@ -35,6 +42,18 @@ describe('inventory client', () => {
 
   it('returns null on network error', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('ECONNREFUSED')));
+    expect(await getStock('p1')).toBeNull();
+  });
+
+  it('returns null on non-200', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('nope', { status: 500 })));
+    expect(await getStock('p1')).toBeNull();
+  });
+
+  it('returns null when stock field is missing', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ productId: 'p1' }), { status: 200 }),
+    ));
     expect(await getStock('p1')).toBeNull();
   });
 });
