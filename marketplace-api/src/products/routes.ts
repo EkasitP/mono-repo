@@ -1,0 +1,60 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { prisma } from '../db.js';
+import { requireAuth, requireRole } from '../auth/middleware.js';
+
+const router = Router();
+
+router.get('/', async (_req, res) => {
+  const products = await prisma.product.findMany({
+    include: { store: { select: { id: true, name: true, slug: true } } },
+  });
+  res.json(products);
+});
+
+router.get('/:id', async (req, res) => {
+  const product = await prisma.product.findUnique({
+    where: { id: req.params.id },
+    include: { store: { select: { id: true, name: true, slug: true } } },
+  });
+  if (!product) return res.status(404).json({ error: 'not found' });
+  res.json(product);
+});
+
+const createSchema = z.object({
+  name: z.string().min(1),
+  description: z.string().optional(),
+  storeId: z.string().uuid().optional(),
+});
+
+router.post('/', requireAuth, requireRole('ADMIN', 'STORE_OWNER'), async (req, res) => {
+  const parsed = createSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues });
+  const storeId = req.user!.role === 'ADMIN' ? parsed.data.storeId : req.user!.storeId;
+  if (!storeId) return res.status(400).json({ error: 'storeId required' });
+
+  const product = await prisma.product.create({
+    data: { name: parsed.data.name, description: parsed.data.description, storeId },
+  });
+  res.status(201).json(product);
+});
+
+const updateSchema = z.object({
+  name: z.string().min(1).optional(),
+  description: z.string().optional(),
+});
+
+router.patch('/:id', requireAuth, requireRole('ADMIN', 'STORE_OWNER'), async (req, res) => {
+  const product = await prisma.product.findUnique({ where: { id: req.params.id } });
+  if (!product) return res.status(404).json({ error: 'not found' });
+  if (req.user!.role === 'STORE_OWNER' && req.user!.storeId !== product.storeId) {
+    return res.status(403).json({ error: 'not your store' });
+  }
+  const parsed = updateSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues });
+
+  const updated = await prisma.product.update({ where: { id: req.params.id }, data: parsed.data });
+  res.json(updated);
+});
+
+export default router;
