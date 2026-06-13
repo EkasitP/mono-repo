@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -82,6 +83,37 @@ func TestGetStock(t *testing.T) {
 		req := httptest.NewRequest("GET", "/stock/not-a-uuid", nil)
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, req)
+		assert.Equal(t, http.StatusBadRequest, rec.Code)
+	})
+}
+
+func TestPutStock(t *testing.T) {
+	truncate(t)
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux, db.New(testPool))
+
+	put := func(pid, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("PUT", "/stock/"+pid, strings.NewReader(body))
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec
+	}
+
+	t.Run("creates then updates (upsert)", func(t *testing.T) {
+		rec := put(productA, `{"storeId":"`+storeA+`","quantity":100}`)
+		assert.Equal(t, http.StatusOK, rec.Code)
+		var body map[string]any
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		assert.Equal(t, float64(100), body["stock"])
+
+		rec = put(productA, `{"storeId":"`+storeA+`","quantity":7}`)
+		assert.Equal(t, http.StatusOK, rec.Code)
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		assert.Equal(t, float64(7), body["stock"])
+	})
+
+	t.Run("bad body 400", func(t *testing.T) {
+		rec := put(productA, `not json`)
 		assert.Equal(t, http.StatusBadRequest, rec.Code)
 	})
 }

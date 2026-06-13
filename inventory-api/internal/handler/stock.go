@@ -24,6 +24,7 @@ func RegisterRoutes(mux *http.ServeMux, q db.Querier) {
 	}
 	h := &StockHandler{q: q}
 	mux.HandleFunc("GET /stock/{productId}", h.GetStock)
+	mux.HandleFunc("PUT /stock/{productId}", h.PutStock)
 }
 
 func handleHealth(w http.ResponseWriter, _ *http.Request) {
@@ -42,6 +43,41 @@ func (h *StockHandler) GetStock(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"productId": row.ProductID.String(),
+		"storeId":   row.StoreID.String(),
+		"stock":     row.Quantity,
+	})
+}
+
+func (h *StockHandler) PutStock(w http.ResponseWriter, r *http.Request) {
+	var pid pgtype.UUID
+	if err := pid.Scan(r.PathValue("productId")); err != nil {
+		http.Error(w, "invalid productId", http.StatusBadRequest)
+		return
+	}
+	var body struct {
+		StoreID  string `json:"storeId"`
+		Quantity int32  `json:"quantity"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		http.Error(w, "invalid body", http.StatusBadRequest)
+		return
+	}
+	var sid pgtype.UUID
+	if err := sid.Scan(body.StoreID); err != nil {
+		http.Error(w, "invalid storeId", http.StatusBadRequest)
+		return
+	}
+	row, err := h.q.UpsertStock(r.Context(), db.UpsertStockParams{
+		ProductID: pid,
+		StoreID:   sid,
+		Quantity:  body.Quantity,
+	})
+	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
