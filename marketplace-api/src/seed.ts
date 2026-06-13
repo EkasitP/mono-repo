@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { prisma } from './db.js';
+import { upsertStock } from './clients/inventory.js';
 
 async function main() {
   await prisma.orderItem.deleteMany();
@@ -63,6 +64,24 @@ async function main() {
       { storeId: bolt.id, name: 'Tape Measure', description: '5m' },
     ],
   });
+
+  // Provision stock in inventory-api for each seeded product (best-effort).
+  // Varied quantities make the demo catalog show realistic numbers.
+  const STOCK_BY_NAME: Record<string, number> = {
+    'Coffee Beans 1kg': 50,
+    'Ceramic Mug': 200,
+    'French Press': 30,
+    'Cordless Drill': 15,
+    'Screwdriver Set': 80,
+    'Tape Measure': 120,
+  };
+  const seededProducts = await prisma.product.findMany({ select: { id: true, storeId: true, name: true } });
+  let provisioned = 0;
+  for (const p of seededProducts) {
+    const qty = STOCK_BY_NAME[p.name] ?? 100;
+    if (await upsertStock(p.id, p.storeId, qty)) provisioned++;
+  }
+  console.log(`Provisioned stock for ${provisioned}/${seededProducts.length} products in inventory-api`);
 
   console.log('Seeded: 1 admin, 2 store owners, 1 customer, 2 stores, 6 products');
   console.log('Logins (password): admin@marketplace.dev (admin12345),');
