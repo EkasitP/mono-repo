@@ -2,11 +2,15 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/db.js';
+import { redis } from '../src/redis.js';
 import { resetDb, createAdmin, createStoreWithOwner, createCustomer } from './helpers.js';
 
 const app = createApp();
 
-beforeEach(resetDb);
+beforeEach(async () => {
+  await resetDb();
+  await redis.flushdb();
+});
 
 describe('POST /products', () => {
   it('owner creates product in own store (storeId from token)', async () => {

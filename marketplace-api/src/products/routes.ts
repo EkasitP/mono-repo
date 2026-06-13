@@ -2,14 +2,17 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { requireAuth, requireRole } from '../auth/middleware.js';
+import { enrichProducts, enrichedListWithCache } from './enrich.js';
 
 const router = Router();
 
 router.get('/', async (_req, res) => {
-  const products = await prisma.product.findMany({
-    include: { store: { select: { id: true, name: true, slug: true } } },
-  });
-  res.json(products);
+  const enriched = await enrichedListWithCache(() =>
+    prisma.product.findMany({
+      include: { store: { select: { id: true, name: true, slug: true } } },
+    }),
+  );
+  res.json(enriched);
 });
 
 router.get('/:id', async (req, res) => {
@@ -18,7 +21,8 @@ router.get('/:id', async (req, res) => {
     include: { store: { select: { id: true, name: true, slug: true } } },
   });
   if (!product) return res.status(404).json({ error: 'not found' });
-  res.json(product);
+  const [enriched] = await enrichProducts([product]);
+  res.json(enriched);
 });
 
 const createSchema = z.object({
