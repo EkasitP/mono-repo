@@ -1,5 +1,6 @@
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
+import authRoutes from './auth/routes.js';
 
 export function createApp() {
   const app = express();
@@ -8,6 +9,8 @@ export function createApp() {
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok', service: 'marketplace-api' });
   });
+
+  app.use('/auth', authRoutes);
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'not found' });
