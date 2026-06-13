@@ -84,6 +84,25 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  inventory-api:
+    build: ./inventory-api
+    environment:
+      DATABASE_URL: postgresql://inventory:inventory@postgres-inventory:5432/inventory?sslmode=disable
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      PORT: "4001"
+    ports:
+      - "4001:4001"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4001/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      postgres-inventory:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
 volumes:
   pgdata-marketplace:
   rabbitmq-data:
