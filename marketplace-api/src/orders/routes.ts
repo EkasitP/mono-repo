@@ -26,15 +26,19 @@ router.post('/', requireAuth, requireRole('CUSTOMER'), async (req, res) => {
   const lines: { productId: string; storeId: string; quantity: number; unitPrice: number }[] = [];
 
   for (const item of parsed.data.items) {
-    const product = await prisma.product.findUnique({ where: { id: item.productId } });
+    const product = await prisma.product.findUnique({
+      where: { id: item.productId },
+      select: { id: true, storeId: true },
+    });
     if (!product) {
       return res.status(404).json({ error: `product ${item.productId} not found` });
     }
-    const price = await getPrice(item.productId);
+    // price and stock are independent — fetch concurrently; the checks below
+    // keep the same precedence (pricing reported before inventory).
+    const [price, stock] = await Promise.all([getPrice(item.productId), getStock(item.productId)]);
     if (price === null) {
       return res.status(503).json({ error: 'pricing-api unavailable' });
     }
-    const stock = await getStock(item.productId);
     if (stock === null) {
       return res.status(503).json({ error: 'inventory-api unavailable' });
     }

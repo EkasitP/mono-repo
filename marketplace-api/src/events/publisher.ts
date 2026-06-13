@@ -1,11 +1,15 @@
 import amqplib from 'amqplib';
-import type { Channel, Connection } from 'amqplib';
+import type { Channel } from 'amqplib';
 import { config } from '../config.js';
 
 const EXCHANGE = 'marketplace';
 
+// amqplib.connect resolves to a ChannelModel (which owns .close()); derive the
+// type from the function so we track whatever the installed version returns.
+type AmqpConnection = Awaited<ReturnType<typeof amqplib.connect>>;
+
 let channelPromise: Promise<Channel> | null = null;
-let connection: Connection | null = null;
+let connection: AmqpConnection | null = null;
 
 function getChannel(): Promise<Channel> {
   if (!channelPromise) {

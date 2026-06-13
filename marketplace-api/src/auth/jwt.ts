@@ -17,15 +17,14 @@ export function signToken(claims: TokenClaims): string {
 
 export function verifyToken(token: string): TokenClaims {
   const decoded = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
+  if (typeof decoded !== 'object' || decoded === null) {
+    throw new Error('invalid token payload');
+  }
+  const claims = decoded as Record<string, unknown>;
   if (
-    typeof decoded !== 'object' ||
-    decoded === null ||
-    typeof decoded.sub !== 'string' ||
-    !ROLES.includes((decoded as { role?: RoleName }).role as RoleName) ||
-    !(
-      (decoded as { storeId?: unknown }).storeId === null ||
-      typeof (decoded as { storeId?: unknown }).storeId === 'string'
-    )
+    typeof claims.sub !== 'string' ||
+    !ROLES.includes(claims.role as RoleName) ||
+    !(claims.storeId === null || typeof claims.storeId === 'string')
   ) {
     throw new Error('invalid token payload');
   }

@@ -3,9 +3,25 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../db.js';
-import { signToken } from './jwt.js';
+import { signToken, type RoleName } from './jwt.js';
 
 const router = Router();
+
+function toUserView(user: {
+  id: string;
+  email: string;
+  name: string;
+  role: RoleName;
+  storeId: string | null;
+}) {
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    storeId: user.storeId,
+  };
+}
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -26,10 +42,7 @@ router.post('/register', async (req, res) => {
       data: { email, name, passwordHash: await bcrypt.hash(password, 10) },
     });
     const token = signToken({ sub: user.id, role: user.role, storeId: user.storeId });
-    res.status(201).json({
-      token,
-      user: { id: user.id, email: user.email, name: user.name, role: user.role, storeId: user.storeId },
-    });
+    res.status(201).json({ token, user: toUserView(user) });
   } catch (err) {
     // Race backstop: a concurrent register may pass the findUnique check above,
     // then lose the unique-constraint race on User.email. Map that to 409.
@@ -54,10 +67,7 @@ router.post('/login', async (req, res) => {
     return res.status(401).json({ error: 'invalid credentials' });
   }
   const token = signToken({ sub: user.id, role: user.role, storeId: user.storeId });
-  res.json({
-    token,
-    user: { id: user.id, email: user.email, name: user.name, role: user.role, storeId: user.storeId },
-  });
+  res.json({ token, user: toUserView(user) });
 });
 
 export default router;
