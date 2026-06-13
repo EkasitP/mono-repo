@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
+import { prisma } from '../src/db.js';
 import { resetDb, createAdmin, createStoreWithOwner, createCustomer } from './helpers.js';
 
 const app = createApp();
@@ -104,5 +105,36 @@ describe('GET /stores/:id/orders (tenancy)', () => {
       .get(`/stores/${other.store.id}/orders`)
       .set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(403);
+  });
+
+  it('scopes a multi-store order to the store and hides cross-store total', async () => {
+    const acme = await createStoreWithOwner('acme');
+    const bolt = await createStoreWithOwner('bolt');
+    const pA = await prisma.product.create({ data: { name: 'A', storeId: acme.store.id } });
+    const pB = await prisma.product.create({ data: { name: 'B', storeId: bolt.store.id } });
+    const customer = await createCustomer();
+    await prisma.order.create({
+      data: {
+        userId: customer.user.id,
+        total: 100,
+        items: {
+          create: [
+            { productId: pA.id, storeId: acme.store.id, quantity: 1, unitPrice: 30 },
+            { productId: pB.id, storeId: bolt.store.id, quantity: 1, unitPrice: 70 },
+          ],
+        },
+      },
+    });
+
+    const res = await request(app)
+      .get(`/stores/${acme.store.id}/orders`)
+      .set('Authorization', `Bearer ${acme.token}`);
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1);
+    expect(res.body[0].items).toHaveLength(1);
+    expect(res.body[0].items[0].storeId).toBe(acme.store.id);
+    // total is intentionally withheld from the per-store view: it sums items across
+    // all stores in a multi-store order and would leak other tenants' values.
+    expect(res.body[0].total).toBeUndefined();
   });
 });
