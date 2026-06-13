@@ -1,0 +1,77 @@
+import bcrypt from 'bcryptjs';
+import { prisma } from './db.js';
+
+async function main() {
+  await prisma.orderItem.deleteMany();
+  await prisma.order.deleteMany();
+  await prisma.product.deleteMany();
+  await prisma.user.deleteMany();
+  await prisma.store.deleteMany();
+
+  const hash = (pw: string) => bcrypt.hash(pw, 10);
+
+  await prisma.user.create({
+    data: {
+      email: 'admin@marketplace.dev',
+      name: 'Platform Admin',
+      role: 'ADMIN',
+      passwordHash: await hash('admin12345'),
+    },
+  });
+
+  const acme = await prisma.store.create({
+    data: { name: 'Acme Goods', slug: 'acme', description: 'General goods' },
+  });
+  const bolt = await prisma.store.create({
+    data: { name: 'Bolt Supplies', slug: 'bolt', description: 'Hardware and tools' },
+  });
+
+  await prisma.user.create({
+    data: {
+      email: 'owner@acme.dev',
+      name: 'Acme Owner',
+      role: 'STORE_OWNER',
+      storeId: acme.id,
+      passwordHash: await hash('owner12345'),
+    },
+  });
+  await prisma.user.create({
+    data: {
+      email: 'owner@bolt.dev',
+      name: 'Bolt Owner',
+      role: 'STORE_OWNER',
+      storeId: bolt.id,
+      passwordHash: await hash('owner12345'),
+    },
+  });
+  await prisma.user.create({
+    data: {
+      email: 'customer@marketplace.dev',
+      name: 'Demo Customer',
+      role: 'CUSTOMER',
+      passwordHash: await hash('customer12345'),
+    },
+  });
+
+  await prisma.product.createMany({
+    data: [
+      { storeId: acme.id, name: 'Coffee Beans 1kg', description: 'Dark roast' },
+      { storeId: acme.id, name: 'Ceramic Mug', description: '350ml' },
+      { storeId: acme.id, name: 'French Press', description: '1L glass' },
+      { storeId: bolt.id, name: 'Cordless Drill', description: '18V' },
+      { storeId: bolt.id, name: 'Screwdriver Set', description: '12 pieces' },
+      { storeId: bolt.id, name: 'Tape Measure', description: '5m' },
+    ],
+  });
+
+  console.log('Seeded: 1 admin, 2 store owners, 1 customer, 2 stores, 6 products');
+  console.log('Logins (password): admin@marketplace.dev (admin12345),');
+  console.log('owner@acme.dev / owner@bolt.dev (owner12345), customer@marketplace.dev (customer12345)');
+}
+
+main()
+  .then(() => process.exit(0))
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
