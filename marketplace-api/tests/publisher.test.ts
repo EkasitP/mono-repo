@@ -26,7 +26,8 @@ describe('publishOrderPlaced', () => {
 
   it('publishes to marketplace exchange with order.placed routing key', async () => {
     connect.mockResolvedValue({
-      createChannel: vi.fn().mockResolvedValue({ assertExchange, publish }),
+      on: vi.fn(),
+      createChannel: vi.fn().mockResolvedValue({ on: vi.fn(), assertExchange, publish }),
     });
     const event = {
       orderId: 'o1',

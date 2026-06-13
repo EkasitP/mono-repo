@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import express from 'express';
 import request from 'supertest';
+import jwt from 'jsonwebtoken';
 import { signToken } from '../src/auth/jwt.js';
 import { requireAuth, requireRole } from '../src/auth/middleware.js';
+import { config } from '../src/config.js';
 
 function testApp() {
   const app = express();
@@ -51,5 +53,13 @@ describe('auth middleware', () => {
     const res = await request(app).get('/staff').set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ role: 'STORE_OWNER', storeId: 's1' });
+  });
+
+  it('rejects token with non-string non-null storeId with 401', async () => {
+    const badToken = jwt.sign({ sub: 'u1', role: 'CUSTOMER', storeId: 42 }, config.jwtSecret, { expiresIn: '1d' });
+    const res = await request(testApp())
+      .get('/admin-only')
+      .set('Authorization', `Bearer ${badToken}`);
+    expect(res.status).toBe(401);
   });
 });

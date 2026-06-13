@@ -1,20 +1,34 @@
 import amqplib from 'amqplib';
-import type { Channel } from 'amqplib';
+import type { Channel, Connection } from 'amqplib';
 import { config } from '../config.js';
 
 const EXCHANGE = 'marketplace';
 
 let channelPromise: Promise<Channel> | null = null;
+let connection: Connection | null = null;
 
 function getChannel(): Promise<Channel> {
   if (!channelPromise) {
     channelPromise = (async () => {
       const conn = await amqplib.connect(config.rabbitUrl);
+      connection = conn;
+      // Prevent an unhandled 'error' from crashing the process, and drop the
+      // cached channel on any close so the next publish reconnects cleanly.
+      conn.on('error', () => {});
+      conn.on('close', () => {
+        channelPromise = null;
+        connection = null;
+      });
       const ch = await conn.createChannel();
+      ch.on('error', () => {});
+      ch.on('close', () => {
+        channelPromise = null;
+      });
       await ch.assertExchange(EXCHANGE, 'topic', { durable: true });
       return ch;
     })().catch((err) => {
       channelPromise = null;
+      connection = null;
       throw err;
     });
   }
@@ -37,4 +51,21 @@ export async function publishOrderPlaced(event: OrderPlacedEvent): Promise<void>
   ch.publish(EXCHANGE, 'order.placed', Buffer.from(JSON.stringify(event)), {
     persistent: true,
   });
+}
+
+/**
+ * Close the broker connection for graceful shutdown. Safe to call when never
+ * connected and safe to call twice.
+ */
+export async function closePublisher(): Promise<void> {
+  const conn = connection;
+  connection = null;
+  channelPromise = null;
+  if (conn) {
+    try {
+      await conn.close();
+    } catch {
+      // already closing/closed — ignore
+    }
+  }
 }

@@ -21,7 +21,11 @@ export function verifyToken(token: string): TokenClaims {
     typeof decoded !== 'object' ||
     decoded === null ||
     typeof decoded.sub !== 'string' ||
-    !ROLES.includes((decoded as { role?: RoleName }).role as RoleName)
+    !ROLES.includes((decoded as { role?: RoleName }).role as RoleName) ||
+    !(
+      (decoded as { storeId?: unknown }).storeId === null ||
+      typeof (decoded as { storeId?: unknown }).storeId === 'string'
+    )
   ) {
     throw new Error('invalid token payload');
   }
