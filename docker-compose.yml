@@ -5,8 +5,9 @@ services:
       POSTGRES_USER: marketplace
       POSTGRES_PASSWORD: marketplace
       POSTGRES_DB: marketplace
+    # Host port 5433 (not 5432) to avoid clashing with a local native Postgres.
     ports:
-      - "5432:5432"
+      - "5433:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U marketplace -d marketplace"]
       interval: 5s
@@ -17,8 +18,9 @@ services:
 
   redis-marketplace:
     image: redis:7-alpine
+    # Host port 6380 (not 6379) to avoid clashing with a local native Redis.
     ports:
-      - "6379:6379"
+      - "6380:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
