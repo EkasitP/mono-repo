@@ -3,6 +3,9 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 import { requireAuth, requireRole } from '../auth/middleware.js';
 import { enrichProducts, enrichedListWithCache } from './enrich.js';
+import { upsertStock } from '../clients/inventory.js';
+
+const DEFAULT_INITIAL_STOCK = 100;
 
 const router = Router();
 
@@ -40,6 +43,10 @@ router.post('/', requireAuth, requireRole('ADMIN', 'STORE_OWNER'), async (req, r
   const product = await prisma.product.create({
     data: { name: parsed.data.name, description: parsed.data.description, storeId },
   });
+  // Gateway-driven provisioning: seed inventory-api with initial stock for the
+  // new product. Best-effort — upsertStock never throws, so inventory-api being
+  // down does not fail product creation.
+  await upsertStock(product.id, product.storeId, DEFAULT_INITIAL_STOCK);
   res.status(201).json(product);
 });
 

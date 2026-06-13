@@ -1,9 +1,15 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/db.js';
 import { redis } from '../src/redis.js';
 import { resetDb, createAdmin, createStoreWithOwner, createCustomer } from './helpers.js';
+
+vi.mock('../src/clients/inventory.js', () => ({
+  getStock: vi.fn(),
+  upsertStock: vi.fn().mockResolvedValue(true),
+}));
+import { upsertStock } from '../src/clients/inventory.js';
 
 const app = createApp();
 
@@ -52,6 +58,26 @@ describe('POST /products', () => {
       .send({ name: 'Sneaky', storeId: bolt.store.id });
     expect(res.status).toBe(201);
     expect(res.body.storeId).toBe(acme.store.id);
+  });
+
+  it('provisions initial stock in inventory-api on create (best-effort)', async () => {
+    const { store, token } = await createStoreWithOwner('acme');
+    const res = await request(app)
+      .post('/products')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'Kettle' });
+    expect(res.status).toBe(201);
+    expect(vi.mocked(upsertStock)).toHaveBeenCalledWith(res.body.id, store.id, expect.any(Number));
+  });
+
+  it('still creates the product when inventory upsert fails', async () => {
+    vi.mocked(upsertStock).mockResolvedValueOnce(false);
+    const { token } = await createStoreWithOwner('bolt');
+    const res = await request(app)
+      .post('/products')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'Whisk' });
+    expect(res.status).toBe(201);
   });
 });
 
