@@ -1,6 +1,7 @@
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import authRoutes from './auth/routes.js';
+import storeRoutes from './stores/routes.js';
 
 export function createApp() {
   const app = express();
@@ -11,6 +12,7 @@ export function createApp() {
   });
 
   app.use('/auth', authRoutes);
+  app.use('/stores', storeRoutes);
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'not found' });
