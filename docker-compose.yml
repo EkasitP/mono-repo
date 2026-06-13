@@ -43,6 +43,23 @@ services:
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
 
+  postgres-inventory:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: inventory
+      POSTGRES_PASSWORD: inventory
+      POSTGRES_DB: inventory
+    # Host port 5434 — clear of native Postgres (5432) and postgres-marketplace (5433).
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inventory -d inventory"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - pgdata-inventory:/var/lib/postgresql/data
+
   marketplace-api:
     build: ./marketplace-api
     environment:
@@ -70,3 +87,4 @@ services:
 volumes:
   pgdata-marketplace:
   rabbitmq-data:
+  pgdata-inventory:
