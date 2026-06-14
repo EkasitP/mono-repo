@@ -1,4 +1,4 @@
-.PHONY: up down seed test test-inventory
+.PHONY: up down seed test test-inventory test-pricing
 
 up:
 	docker compose up -d --wait
@@ -14,3 +14,6 @@ test:
 
 test-inventory:
 	cd inventory-api && go test -count=1 -p 1 ./...
+
+test-pricing:
+	cd pricing-api && cargo test -- --test-threads=1
