@@ -59,12 +59,13 @@ describe('AdminPage', () => {
         (c) => c[0] === '/api/stores' && c[1]?.method === 'POST',
       );
       expect(postCall).toBeTruthy();
-      expect(JSON.parse(postCall![1].body)).toEqual({
+      const body = JSON.parse(postCall![1].body);
+      expect(body).toEqual({
         name: 'Globex',
         slug: 'globex',
-        description: undefined,
         owner: { name: 'Hank', email: 'hank@globex.dev', password: 'password123' },
       });
+      expect(body).not.toHaveProperty('description');
     });
   });
 });

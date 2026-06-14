@@ -3,7 +3,7 @@ import { useStores, useCreateStore } from '../hooks/queries';
 import { ApiError } from '../lib/api';
 
 export function AdminPage() {
-  const { data: stores } = useStores();
+  const { data: stores, isLoading: storesLoading, isError: storesError } = useStores();
   const createStore = useCreateStore();
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
@@ -44,6 +44,8 @@ export function AdminPage() {
       <section className="rounded-lg border bg-white p-4 shadow-sm">
         <h2 className="mb-3 text-lg font-semibold">Stores</h2>
         <ul className="flex flex-col gap-2">
+          {storesLoading && <li className="text-gray-500">Loading…</li>}
+          {storesError && <li className="text-red-600">Failed to load stores.</li>}
           {stores?.map((s) => (
             <li key={s.id} className="flex items-center justify-between border-b pb-2 text-sm">
               <span className="font-medium">{s.name}</span>

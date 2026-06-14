@@ -37,4 +37,10 @@ describe('OrdersPage', () => {
     renderWithProviders(<OrdersPage />);
     expect(await screen.findByText(/no orders yet/i)).toBeInTheDocument();
   });
+
+  it('shows an error state when the fetch fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('boom')));
+    renderWithProviders(<OrdersPage />);
+    expect(await screen.findByText(/failed to load/i)).toBeInTheDocument();
+  });
 });
