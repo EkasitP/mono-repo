@@ -45,4 +45,10 @@ describe('StorefrontPage', () => {
     renderWithProviders(<StorefrontPage />);
     expect(await screen.findByText(/no products/i)).toBeInTheDocument();
   });
+
+  it('shows an error message when fetch fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('boom')));
+    renderWithProviders(<StorefrontPage />);
+    expect(await screen.findByText(/failed to load products/i)).toBeInTheDocument();
+  });
 });

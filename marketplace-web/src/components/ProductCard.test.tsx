@@ -33,4 +33,9 @@ describe('ProductCard', () => {
     renderWithProviders(<ProductCard product={{ ...base, stock: 0 }} />);
     expect(screen.getByText(/out of stock/i)).toBeInTheDocument();
   });
+
+  it('shows "Stock unknown" when stock is null', () => {
+    renderWithProviders(<ProductCard product={{ ...base, stock: null }} />);
+    expect(screen.getByText(/stock unknown/i)).toBeInTheDocument();
+  });
 });
