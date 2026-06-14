@@ -47,4 +47,27 @@ describe('RegisterPage', () => {
       password: 'password123',
     });
   });
+
+  it('shows error message and does not navigate on 409', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(jsonResponse({ error: 'email already registered' }, 409)),
+    );
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/" element={<p>storefront</p>} />
+      </Routes>,
+      { route: '/register' },
+    );
+
+    await userEvent.type(screen.getByLabelText(/name/i), 'New User');
+    await userEvent.type(screen.getByLabelText(/email/i), 'new@x.dev');
+    await userEvent.type(screen.getByLabelText(/password/i), 'password123');
+    await userEvent.click(screen.getByRole('button', { name: /create account/i }));
+
+    await screen.findByText(/email already registered/i);
+    expect(screen.queryByText('storefront')).not.toBeInTheDocument();
+  });
 });

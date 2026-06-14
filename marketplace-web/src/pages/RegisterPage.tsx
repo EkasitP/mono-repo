@@ -32,6 +32,7 @@ export function RegisterPage() {
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">Name</span>
           <input
+            type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
