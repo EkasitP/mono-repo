@@ -19,7 +19,7 @@ export async function upsertPrice(
     const res = await fetch(`${config.pricingUrl}/price/${productId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ storeId, price }),
+      body: JSON.stringify({ store_id: storeId, price }),
       signal: AbortSignal.timeout(2000),
     });
     return res.ok;
