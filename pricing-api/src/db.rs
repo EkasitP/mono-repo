@@ -1,3 +1,4 @@
+use rust_decimal::Decimal;
 use sqlx::{postgres::PgPoolOptions, PgPool};
 use std::time::Duration;
 use uuid::Uuid;
@@ -29,6 +30,13 @@ pub async fn get_price_history(pool: &PgPool, product_id: Uuid) -> sqlx::Result<
     )
     .bind(product_id)
     .fetch_all(pool).await
+}
+
+pub async fn insert_price_point(pool: &PgPool, product_id: Uuid, store_id: Uuid, amount: Decimal) -> sqlx::Result<()> {
+    sqlx::query("INSERT INTO price_points (ts, product_id, store_id, amount) VALUES (now(), $1, $2, $3)")
+        .bind(product_id).bind(store_id).bind(amount)
+        .execute(pool).await?;
+    Ok(())
 }
 
 pub async fn upsert_price(pool: &PgPool, product_id: Uuid, input: PriceInput) -> sqlx::Result<Price> {
