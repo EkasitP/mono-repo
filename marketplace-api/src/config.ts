@@ -6,4 +6,5 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET ?? 'dev-secret-change-me',
   pricingUrl: process.env.PRICING_API_URL ?? 'http://localhost:4002',
   inventoryUrl: process.env.INVENTORY_API_URL ?? 'http://localhost:4001',
+  recommendationUrl: process.env.RECOMMENDATION_API_URL ?? 'http://localhost:4003',
 };

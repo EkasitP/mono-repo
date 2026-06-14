@@ -69,6 +69,7 @@ services:
       JWT_SECRET: dev-secret-change-me
       PRICING_API_URL: http://pricing-api:4002
       INVENTORY_API_URL: http://inventory-api:4001
+      RECOMMENDATION_API_URL: http://recommendation-api:4003
     ports:
       - "4000:4000"
     healthcheck:

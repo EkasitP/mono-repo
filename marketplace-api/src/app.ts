@@ -4,6 +4,7 @@ import authRoutes from './auth/routes.js';
 import storeRoutes from './stores/routes.js';
 import productRoutes from './products/routes.js';
 import orderRoutes from './orders/routes.js';
+import recommendationRoutes from './recommendations/routes.js';
 
 export function createApp() {
   const app = express();
@@ -17,6 +18,7 @@ export function createApp() {
   app.use('/stores', storeRoutes);
   app.use('/products', productRoutes);
   app.use('/orders', orderRoutes);
+  app.use('/recommendations', recommendationRoutes);
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'not found' });
