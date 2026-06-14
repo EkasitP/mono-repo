@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 
@@ -20,19 +21,25 @@ async def handle_order(payload: dict) -> None:
 
 async def start_consumer() -> None:
     connection = await aio_pika.connect_robust(settings.rabbitmq_url)
-    async with connection:
-        channel = await connection.channel()
-        await channel.set_qos(prefetch_count=10)
-        exchange = await channel.declare_exchange(EXCHANGE, ExchangeType.TOPIC, durable=True)
-        queue = await channel.declare_queue(QUEUE, durable=True)
-        await queue.bind(exchange, routing_key=RKEY)
-        logger.info("recommendation consumer ready on %s", QUEUE)
-        async with queue.iterator() as it:
-            async for message in it:
-                async with message.process():
-                    try:
-                        await handle_order(json.loads(message.body))
-                    except (KeyError, json.JSONDecodeError):
-                        logger.exception("malformed order.placed discarded")
-                    except Exception:
-                        logger.exception("unexpected error processing order.placed — message discarded")
+    channel = await connection.channel()
+    await channel.set_qos(prefetch_count=10)
+    exchange = await channel.declare_exchange(EXCHANGE, ExchangeType.TOPIC, durable=True)
+    queue = await channel.declare_queue(QUEUE, durable=True)
+    await queue.bind(exchange, routing_key=RKEY)
+
+    async def on_message(message: aio_pika.abc.AbstractIncomingMessage) -> None:
+        async with message.process():
+            try:
+                await handle_order(json.loads(message.body))
+            except (KeyError, json.JSONDecodeError):
+                logger.exception("malformed order.placed discarded")
+            except Exception:
+                logger.exception("failed to handle order.placed")
+
+    await queue.consume(on_message)
+    logger.info("recommendation consumer ready on %s", QUEUE)
+    # Keep the coroutine (and thus the connection) alive until cancelled on shutdown.
+    try:
+        await asyncio.Future()
+    finally:
+        await connection.close()
