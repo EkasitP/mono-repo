@@ -7,6 +7,7 @@ import { ProtectedRoute } from './ProtectedRoute';
 function tree() {
   return (
     <Routes>
+      <Route path="/" element={<p>home page</p>} />
       <Route path="/login" element={<p>login page</p>} />
       <Route element={<ProtectedRoute />}>
         <Route path="/orders" element={<p>orders page</p>} />
@@ -42,5 +43,6 @@ describe('ProtectedRoute', () => {
     );
     renderWithProviders(tree(), { route: '/admin' });
     expect(screen.queryByText('admin page')).not.toBeInTheDocument();
+    expect(screen.getByText('home page')).toBeInTheDocument();
   });
 });

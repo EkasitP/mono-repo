@@ -16,7 +16,7 @@ export function Layout() {
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900">
       <header className="border-b bg-white">
-        <nav className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-3">
+        <nav aria-label="Main" className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-3">
           <Link to="/" className="mr-auto text-lg font-bold">
             Marketplace
           </Link>
@@ -40,6 +40,7 @@ export function Layout() {
           )}
           {isAuthenticated ? (
             <button
+              type="button"
               onClick={handleLogout}
               className="rounded bg-gray-800 px-3 py-2 text-white hover:bg-gray-700"
             >
