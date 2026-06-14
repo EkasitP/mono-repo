@@ -156,6 +156,26 @@ services:
     volumes:
       - mongodata-recommendation:/data/db
 
+  recommendation-api:
+    build: ./recommendation-api
+    environment:
+      MONGO_URL: mongodb://root:example@mongo-recommendation:27017
+      MONGO_DB: recommendation
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      PORT: "4003"
+    ports:
+      - "4003:4003"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:4003/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      mongo-recommendation:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
 volumes:
   pgdata-marketplace:
   rabbitmq-data:
