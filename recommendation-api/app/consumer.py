@@ -34,3 +34,5 @@ async def start_consumer() -> None:
                         await handle_order(json.loads(message.body))
                     except (KeyError, json.JSONDecodeError):
                         logger.exception("malformed order.placed discarded")
+                    except Exception:
+                        logger.exception("unexpected error processing order.placed — message discarded")

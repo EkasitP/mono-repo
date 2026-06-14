@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -7,6 +8,8 @@ from fastapi import FastAPI
 from app.consumer import start_consumer
 from app.db import init_db
 from app.recommender import get_recommendations
+
+logging.basicConfig(level=logging.INFO)
 
 _mongo_client = None
 _consumer_task: asyncio.Task | None = None
