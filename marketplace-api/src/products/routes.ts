@@ -4,8 +4,10 @@ import { prisma } from '../db.js';
 import { requireAuth, requireRole } from '../auth/middleware.js';
 import { enrichProducts, enrichedListWithCache } from './enrich.js';
 import { upsertStock } from '../clients/inventory.js';
+import { upsertPrice } from '../clients/pricing.js';
 
 const DEFAULT_INITIAL_STOCK = 100;
+const DEFAULT_INITIAL_PRICE = 9.99;
 
 const router = Router();
 
@@ -47,6 +49,7 @@ router.post('/', requireAuth, requireRole('ADMIN', 'STORE_OWNER'), async (req, r
   // new product. Best-effort — upsertStock never throws, so inventory-api being
   // down does not fail product creation.
   await upsertStock(product.id, product.storeId, DEFAULT_INITIAL_STOCK);
+  await upsertPrice(product.id, product.storeId, DEFAULT_INITIAL_PRICE);
   res.status(201).json(product);
 });
 

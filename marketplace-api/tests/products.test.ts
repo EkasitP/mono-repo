@@ -11,6 +11,12 @@ vi.mock('../src/clients/inventory.js', () => ({
 }));
 import { upsertStock } from '../src/clients/inventory.js';
 
+vi.mock('../src/clients/pricing.js', () => ({
+  getPrice: vi.fn(),
+  upsertPrice: vi.fn().mockResolvedValue(true),
+}));
+import { upsertPrice } from '../src/clients/pricing.js';
+
 const app = createApp();
 
 beforeEach(async () => {
@@ -78,6 +84,16 @@ describe('POST /products', () => {
       .set('Authorization', `Bearer ${token}`)
       .send({ name: 'Whisk' });
     expect(res.status).toBe(201);
+  });
+
+  it('provisions an initial price in pricing-api on create (best-effort)', async () => {
+    const { store, token } = await createStoreWithOwner('acme');
+    const res = await request(app)
+      .post('/products')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'Carafe' });
+    expect(res.status).toBe(201);
+    expect(vi.mocked(upsertPrice)).toHaveBeenCalledWith(res.body.id, store.id, expect.any(Number));
   });
 });
 
