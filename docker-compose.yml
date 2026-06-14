@@ -140,8 +140,25 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  mongo-recommendation:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: example
+    # Host port 27018 to avoid any native mongod on 27017.
+    ports:
+      - "27018:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - mongodata-recommendation:/data/db
+
 volumes:
   pgdata-marketplace:
   rabbitmq-data:
   pgdata-inventory:
   pgdata-pricing:
+  mongodata-recommendation:

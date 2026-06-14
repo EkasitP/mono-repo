@@ -1,4 +1,4 @@
-.PHONY: up down seed test test-inventory test-pricing
+.PHONY: up down seed test test-inventory test-pricing test-recommendation
 
 up:
 	docker compose up -d --wait
@@ -17,3 +17,6 @@ test-inventory:
 
 test-pricing:
 	cd pricing-api && cargo test -- --test-threads=1
+
+test-recommendation:
+	cd recommendation-api && .venv/bin/python -m pytest -q
