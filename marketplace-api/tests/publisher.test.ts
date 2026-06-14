@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { publish, assertExchange, connect } = vi.hoisted(() => ({
-  publish: vi.fn(),
+  publish: vi.fn((_e, _r, _b, _o, cb) => {
+    cb?.(null);
+    return true;
+  }),
   assertExchange: vi.fn(),
   connect: vi.fn(),
 }));
@@ -25,9 +28,11 @@ describe('publishOrderPlaced', () => {
   });
 
   it('publishes to marketplace exchange with order.placed routing key', async () => {
+    const channel = { on: vi.fn(), assertExchange, publish };
     connect.mockResolvedValue({
       on: vi.fn(),
-      createChannel: vi.fn().mockResolvedValue({ on: vi.fn(), assertExchange, publish }),
+      createChannel: vi.fn().mockResolvedValue(channel),
+      createConfirmChannel: vi.fn().mockResolvedValue(channel),
     });
     const event = {
       orderId: 'o1',

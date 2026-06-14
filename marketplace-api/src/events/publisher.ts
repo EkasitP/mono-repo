@@ -1,5 +1,5 @@
 import amqplib from 'amqplib';
-import type { Channel } from 'amqplib';
+import type { ConfirmChannel } from 'amqplib';
 import { config } from '../config.js';
 
 const EXCHANGE = 'marketplace';
@@ -8,10 +8,10 @@ const EXCHANGE = 'marketplace';
 // type from the function so we track whatever the installed version returns.
 type AmqpConnection = Awaited<ReturnType<typeof amqplib.connect>>;
 
-let channelPromise: Promise<Channel> | null = null;
+let channelPromise: Promise<ConfirmChannel> | null = null;
 let connection: AmqpConnection | null = null;
 
-function getChannel(): Promise<Channel> {
+function getChannel(): Promise<ConfirmChannel> {
   if (!channelPromise) {
     channelPromise = (async () => {
       const conn = await amqplib.connect(config.rabbitUrl);
@@ -23,7 +23,7 @@ function getChannel(): Promise<Channel> {
         channelPromise = null;
         connection = null;
       });
-      const ch = await conn.createChannel();
+      const ch = await conn.createConfirmChannel();
       ch.on('error', () => {});
       ch.on('close', () => {
         channelPromise = null;
@@ -52,8 +52,14 @@ export type OrderPlacedEvent = {
  */
 export async function publishOrderPlaced(event: OrderPlacedEvent): Promise<void> {
   const ch = await getChannel();
-  ch.publish(EXCHANGE, 'order.placed', Buffer.from(JSON.stringify(event)), {
-    persistent: true,
+  await new Promise<void>((resolve, reject) => {
+    ch.publish(
+      EXCHANGE,
+      'order.placed',
+      Buffer.from(JSON.stringify(event)),
+      { persistent: true },
+      (err) => (err ? reject(err) : resolve()),
+    );
   });
 }
 
