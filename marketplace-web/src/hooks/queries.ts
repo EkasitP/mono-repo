@@ -90,6 +90,7 @@ export function usePlaceOrder() {
       qc.invalidateQueries({ queryKey: qk.orders });
       qc.invalidateQueries({ queryKey: qk.products });
       qc.invalidateQueries({ queryKey: qk.recommendations });
+      qc.invalidateQueries({ queryKey: ['stores'] });
     },
   });
 }
@@ -135,7 +136,7 @@ export function useCreateStore() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateStoreInput) =>
-      apiRequest('/stores', { method: 'POST', body: input }),
+      apiRequest<{ store: Store; owner: { id: string; email: string } }>('/stores', { method: 'POST', body: input }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.stores }),
   });
 }
