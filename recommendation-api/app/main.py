@@ -1,8 +1,10 @@
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI
 
 from app.db import init_db
+from app.recommender import get_recommendations
 
 _mongo_client = None
 
@@ -22,3 +24,8 @@ app = FastAPI(lifespan=lifespan)
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok", "service": "recommendation-api"}
+
+
+@app.get("/recommendations/{user_id}")
+async def recommendations(user_id: str) -> list[dict[str, Any]]:
+    return await get_recommendations(user_id)
