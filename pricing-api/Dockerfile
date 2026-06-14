@@ -1,4 +1,7 @@
-FROM rust:1-slim AS builder
+# bookworm variant: match the runtime's glibc (debian:bookworm-slim, glibc 2.36).
+# Plain rust:1-slim tracks the newest debian (trixie/glibc 2.38) and would link
+# the binary against a glibc the runtime doesn't have.
+FROM rust:1-slim-bookworm AS builder
 WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY migrations ./migrations
