@@ -30,11 +30,17 @@ export async function apiRequest<T = unknown>(path: string, opts: RequestOptions
 
   if (res.status === 204 || res.headers.get('Content-Length') === '0') {
     if (!res.ok) throw new ApiError(res.status, res.statusText || 'request failed');
+    // Defensive path — no app endpoint returns 204/empty; keeps T clean (no T|undefined widening).
     return undefined as T;
   }
 
   const isJson = res.headers.get('Content-Type')?.includes('application/json');
-  const payload = isJson ? await res.json() : await res.text();
+  let payload: unknown;
+  try {
+    payload = isJson ? await res.json() : await res.text();
+  } catch {
+    payload = null;
+  }
 
   if (!res.ok) {
     const message =

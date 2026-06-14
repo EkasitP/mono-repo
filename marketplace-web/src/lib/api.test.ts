@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { apiRequest, ApiError, TOKEN_KEY } from './api';
+import { apiRequest, TOKEN_KEY } from './api';
 
 describe('apiRequest', () => {
   beforeEach(() => localStorage.clear());
@@ -71,5 +71,21 @@ describe('apiRequest', () => {
     vi.stubGlobal('fetch', fetchMock);
     const out = await apiRequest('/whatever', { method: 'DELETE' });
     expect(out).toBeUndefined();
+  });
+
+  it('propagates network errors as-is', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    await expect(apiRequest('/foo')).rejects.toThrow(TypeError);
+  });
+
+  it('falls back to a generic message on a non-JSON error body', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response('<html>502</html>', {
+        status: 502,
+        headers: { 'Content-Type': 'text/html' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(apiRequest('/x')).rejects.toMatchObject({ name: 'ApiError', status: 502 });
   });
 });
