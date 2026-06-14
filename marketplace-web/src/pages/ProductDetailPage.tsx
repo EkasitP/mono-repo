@@ -18,7 +18,8 @@ export function ProductDetailPage() {
     setOrderError('');
     setPlaced(false);
     try {
-      await placeOrder.mutateAsync({ items: [{ productId: id, quantity }] });
+      const qty = Math.max(1, Math.floor(quantity || 1));
+      await placeOrder.mutateAsync({ items: [{ productId: id, quantity: qty }] });
       setPlaced(true);
     } catch (err) {
       setOrderError(err instanceof ApiError ? err.message : 'order failed');
@@ -82,7 +83,7 @@ export function ProductDetailPage() {
         <p className="mt-4 text-sm text-gray-500">
           {user
             ? 'Only customers can place orders.'
-            : 'Log in to order.'}
+            : <Link to="/login" className="text-blue-700 underline">Log in to order.</Link>}
         </p>
       )}
 
