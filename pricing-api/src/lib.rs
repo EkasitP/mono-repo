@@ -19,8 +19,3 @@ pub fn build_router(state: AppState) -> Router {
         .route("/price/{product_id}/history", get(handlers::get_price_history))
         .with_state(state)
 }
-
-/// DB-free router with only /health (Task 2 health test).
-pub fn build_router_health_only() -> Router {
-    Router::new().route("/health", get(handlers::health))
-}
