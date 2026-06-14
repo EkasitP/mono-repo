@@ -1,11 +1,15 @@
 import { useProducts } from '../hooks/queries';
 import { ProductCard } from '../components/ProductCard';
+import { RecommendationStrip } from '../components/RecommendationStrip';
+import { useAuth } from '../auth/AuthContext';
 
 export function StorefrontPage() {
+  const { isAuthenticated } = useAuth();
   const { data: products, isLoading, isError, error } = useProducts();
 
   return (
     <div>
+      {isAuthenticated && <RecommendationStrip />}
       <h1 className="mb-4 text-2xl font-bold">Shop</h1>
       {isLoading && <p className="text-gray-500">Loading products…</p>}
       {isError && (
