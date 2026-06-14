@@ -1,9 +1,24 @@
 pub mod db;
+pub mod errors;
 pub mod handlers;
+pub mod models;
 
 use axum::{routing::get, Router};
+use sqlx::PgPool;
 
-/// DB-free router with only /health (used by the Task 2 health test).
+#[derive(Clone)]
+pub struct AppState {
+    pub pool: PgPool,
+}
+
+pub fn build_router(state: AppState) -> Router {
+    Router::new()
+        .route("/health", get(handlers::health))
+        .route("/price/{product_id}", get(handlers::get_price))
+        .with_state(state)
+}
+
+/// DB-free router with only /health (Task 2 health test).
 pub fn build_router_health_only() -> Router {
     Router::new().route("/health", get(handlers::health))
 }
