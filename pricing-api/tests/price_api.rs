@@ -9,6 +9,33 @@ use uuid::Uuid;
 use pricing_api::{build_router, AppState};
 
 #[tokio::test]
+async fn put_price_upserts() {
+    let pool = common::test_pool().await;
+    let app = build_router(AppState { pool });
+    let pid = Uuid::new_v4();
+    let sid = Uuid::new_v4();
+
+    let put = |app: axum::Router, body: String| async move {
+        app.oneshot(Request::builder().method("PUT")
+            .uri(format!("/price/{pid}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body)).unwrap()).await.unwrap()
+    };
+
+    let resp = put(app.clone(), format!(r#"{{"store_id":"{sid}","price":5.50}}"#)).await;
+    assert_eq!(resp.status(), StatusCode::OK);
+    let bytes = axum::body::to_bytes(resp.into_body(), 4096).await.unwrap();
+    let json: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(json["price"].as_f64().unwrap(), 5.50);
+
+    let resp = put(app.clone(), format!(r#"{{"store_id":"{sid}","price":7.25}}"#)).await;
+    assert_eq!(resp.status(), StatusCode::OK);
+    let bytes = axum::body::to_bytes(resp.into_body(), 4096).await.unwrap();
+    let json: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(json["price"].as_f64().unwrap(), 7.25);
+}
+
+#[tokio::test]
 async fn health_ok() {
     let pool = common::test_pool().await;
     let app = build_router(AppState { pool });

@@ -14,7 +14,7 @@ pub struct AppState {
 pub fn build_router(state: AppState) -> Router {
     Router::new()
         .route("/health", get(handlers::health))
-        .route("/price/{product_id}", get(handlers::get_price))
+        .route("/price/{product_id}", get(handlers::get_price).put(handlers::upsert_price))
         .with_state(state)
 }
 
