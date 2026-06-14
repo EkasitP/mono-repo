@@ -2,7 +2,7 @@ use sqlx::{postgres::PgPoolOptions, PgPool};
 use std::time::Duration;
 use uuid::Uuid;
 
-use crate::models::{Price, PriceInput};
+use crate::models::{Price, PriceInput, PricePoint};
 
 pub async fn create_pool(database_url: &str) -> anyhow::Result<PgPool> {
     let pool = PgPoolOptions::new()
@@ -20,6 +20,15 @@ pub async fn get_price(pool: &PgPool, product_id: Uuid) -> sqlx::Result<Option<P
     .bind(product_id)
     .fetch_optional(pool)
     .await
+}
+
+pub async fn get_price_history(pool: &PgPool, product_id: Uuid) -> sqlx::Result<Vec<PricePoint>> {
+    sqlx::query_as::<_, PricePoint>(
+        "SELECT ts, product_id, store_id, amount FROM price_points
+         WHERE product_id = $1 ORDER BY ts DESC LIMIT 500",
+    )
+    .bind(product_id)
+    .fetch_all(pool).await
 }
 
 pub async fn upsert_price(pool: &PgPool, product_id: Uuid, input: PriceInput) -> sqlx::Result<Price> {

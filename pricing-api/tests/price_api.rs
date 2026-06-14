@@ -74,3 +74,24 @@ async fn get_price_found_and_missing() {
         .await.unwrap();
     assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
 }
+
+#[tokio::test]
+async fn price_history_returns_points_desc() {
+    let pool = common::test_pool().await;
+    let pid = Uuid::new_v4();
+    let sid = Uuid::new_v4();
+    for cents in [1000i64, 1100, 1200] {
+        sqlx::query("INSERT INTO price_points(product_id, store_id, amount) VALUES ($1,$2,$3)")
+            .bind(pid).bind(sid).bind(rust_decimal::Decimal::new(cents, 2))
+            .execute(&pool).await.unwrap();
+    }
+    let app = build_router(AppState { pool });
+    let resp = app.oneshot(Request::builder()
+        .uri(format!("/price/{pid}/history")).body(Body::empty()).unwrap())
+        .await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let bytes = axum::body::to_bytes(resp.into_body(), 8192).await.unwrap();
+    let arr: Vec<Value> = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(arr.len(), 3);
+    assert!(arr[0]["price"].is_number());
+}

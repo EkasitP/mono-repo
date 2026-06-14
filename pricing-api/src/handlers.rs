@@ -22,6 +22,17 @@ pub async fn get_price(
     }
 }
 
+pub async fn get_price_history(
+    State(state): State<AppState>,
+    Path(product_id): Path<Uuid>,
+) -> Result<Json<Value>, AppError> {
+    let points = db::get_price_history(&state.pool, product_id).await?;
+    let body: Vec<Value> = points.iter()
+        .map(|p| json!({ "ts": p.ts, "price": p.amount }))
+        .collect();
+    Ok(Json(json!(body)))
+}
+
 pub async fn upsert_price(
     State(state): State<AppState>,
     Path(product_id): Path<Uuid>,
