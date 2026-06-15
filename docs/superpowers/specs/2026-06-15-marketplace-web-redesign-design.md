@@ -29,30 +29,30 @@ Implement as Tailwind v4 `@theme` custom properties in `src/index.css` so compon
 | `--color-ink` | `#18181b` (zinc-900) | primary text, dark buttons |
 | `--color-muted` | `#71717a` (zinc-500) | secondary text |
 | `--color-faint` | `#a1a1aa` (zinc-400) | tertiary text, counts |
-| `--color-border` | `#e4e4e7` (zinc-200) | hairlines |
-| `--color-border-strong` | `#d4d4d8` (zinc-300) | inputs, chips |
+| `--color-line` | `#e4e4e7` (zinc-200) | hairlines |
+| `--color-line-strong` | `#d4d4d8` (zinc-300) | inputs, chips |
 | `--color-accent` | `#4f46e5` (indigo-600) | primary actions, links, active nav |
 | `--color-accent-press` | `#4338ca` (indigo-700) | hover/active |
 | `--color-accent-soft` | `#eef2ff` (indigo-50) | idle add-button bg, badges |
 | `--color-ok` | `#16a34a` | in-stock dot |
 | `--color-warn` | `#ea580c` | low-stock dot (≤ 15) |
 | `--color-danger` | `#dc2626` | errors, out-of-stock |
-| `--radius` / `--radius-sm` | `16px` / `10px` | cards / controls |
-| `--shadow-sm` / `--shadow-md` | per mockup | cards / hover-lift |
+| `--radius-card` / `--radius-control` | `16px` / `10px` | cards / controls |
+| `--shadow-card` / `--shadow-lift` | per mockup | cards / hover-lift |
 
 Type: system stack (`-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif`) — no web-font network dependency. Scale: hero `40px/1.05/-0.03em`, h1 `28–32px`, h2 `18px`, body `14–16px`, captions `12.5–13px`. Headings use tight negative letter-spacing.
 
-Tailwind v4 note: define tokens via `@theme { --color-accent: #4f46e5; ... }` in `index.css`; this generates `bg-accent`, `text-muted`, `border-border`, etc. Keep `@import "tailwindcss";` at top.
+Tailwind v4 note: define tokens via `@theme { --color-accent: #4f46e5; ... }` in `index.css`; this generates `bg-accent`, `text-muted`, `border-line`, etc. Keep `@import "tailwindcss";` at top. (Implementation uses the semantic names `--color-line`/`--color-line-strong`, `--radius-card`/`--radius-control`, `--shadow-card`/`--shadow-lift` — utilities `border-line`, `rounded-card`, `shadow-lift`, etc.)
 
 ### Visual primitives (reused across pages)
 
-- **Card:** `--surface` bg, `--border` hairline, `--radius`, `--shadow-sm`; on hover `translateY(-3px)` + `--shadow-md`.
-- **Primary button:** `--accent` bg, white text, `--radius-sm`, hover `--accent-press`. Disabled = 50% opacity.
+- **Card:** `--surface` bg, `--line` hairline, `--radius-card`, `--shadow-card`; on hover `translateY(-3px)` + `--shadow-lift`.
+- **Primary button:** `--accent` bg, white text, `--radius-control`, hover `--accent-press`. Disabled = 50% opacity.
 - **Soft button** (e.g. idle "Add to cart" in card): `--accent-soft` bg / `--accent` text; becomes solid accent on card hover.
 - **Dark button** (header cart, logout): `--ink` bg, white text.
 - **Stock pill:** dot (`--ok`, or `--warn` when stock ≤ 15) + label.
 - **Store tag:** translucent white chip over the thumbnail.
-- **Field:** `--border-strong` border, `--radius-sm`, white bg, `--faint` placeholder.
+- **Field:** `--line-strong` border, `--radius-control`, white bg, `--faint` placeholder.
 
 ### Brand
 
