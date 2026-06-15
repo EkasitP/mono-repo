@@ -62,6 +62,7 @@ export function CartPage() {
                 <input
                   type="number"
                   min={1}
+                  max={l.product.stock ?? undefined}
                   aria-label={`Quantity for ${l.product.name}`}
                   value={l.quantity}
                   onChange={(e) => setQty(l.product.id, Number(e.target.value))}

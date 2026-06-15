@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useProduct } from '../hooks/queries';
 import { useCart } from '../cart/CartContext';
@@ -10,6 +10,12 @@ export function ProductDetailPage() {
   const { add } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    if (!added) return;
+    const timer = setTimeout(() => setAdded(false), 2000);
+    return () => clearTimeout(timer);
+  }, [added]);
 
   if (isLoading) return <p className="text-muted">Loading…</p>;
   if (isError) return <p className="text-danger">Failed to load: {(error as Error).message}</p>;
