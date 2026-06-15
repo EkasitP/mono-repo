@@ -4,13 +4,29 @@ import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { renderWithProviders } from '../test/utils';
 import { Layout } from './Layout';
+import { useCart } from '../cart/CartContext';
+
+function login(role: string, name = 'Demo User') {
+  localStorage.setItem('mw_token', 't');
+  localStorage.setItem('mw_user', JSON.stringify({ id: 'u', email: 'u@x.dev', name, role, storeId: role === 'STORE_OWNER' ? 's1' : null }));
+}
+
+function Seed() {
+  const { add } = useCart();
+  return (
+    <button onClick={() => add({ id: 'p1', name: 'P', description: null, storeId: 's1', createdAt: 'x', price: 5, stock: 9, store: { id: 's1', name: 'Acme', slug: 'acme' } })}>
+      seed
+    </button>
+  );
+}
 
 function tree() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/" element={<p>home content</p>} />
+        <Route path="/" element={<><Seed /><p>home content</p></>} />
       </Route>
+      <Route path="/login" element={<p>login page</p>} />
     </Routes>
   );
 }
@@ -23,42 +39,31 @@ describe('Layout', () => {
   });
 
   it('shows admin link only for ADMIN users', () => {
-    localStorage.setItem('mw_token', 't');
-    localStorage.setItem(
-      'mw_user',
-      JSON.stringify({ id: 'a', email: 'a@x.dev', name: 'Admin', role: 'ADMIN', storeId: null }),
-    );
+    login('ADMIN');
     renderWithProviders(tree(), { route: '/' });
     expect(screen.getByRole('link', { name: /admin/i })).toBeInTheDocument();
   });
 
-  it('hides the owner dashboard link from customers', () => {
-    localStorage.setItem('mw_token', 't');
-    localStorage.setItem(
-      'mw_user',
-      JSON.stringify({ id: 'c', email: 'c@x.dev', name: 'Cust', role: 'CUSTOMER', storeId: null }),
-    );
+  it('hides the dashboard link from customers', () => {
+    login('CUSTOMER');
     renderWithProviders(tree(), { route: '/' });
     expect(screen.queryByRole('link', { name: /dashboard/i })).not.toBeInTheDocument();
   });
 
-  it('clicking Logout redirects to /login and clears token', async () => {
-    localStorage.setItem('mw_token', 't');
-    localStorage.setItem(
-      'mw_user',
-      JSON.stringify({ id: 'u1', email: 'u@x.dev', name: 'User', role: 'CUSTOMER', storeId: null }),
-    );
-    const loginTree = (
-      <Routes>
-        <Route element={<Layout />}>
-          <Route path="/" element={<p>home content</p>} />
-        </Route>
-        <Route path="/login" element={<p>login page</p>} />
-      </Routes>
-    );
-    renderWithProviders(loginTree, { route: '/' });
-    await userEvent.click(screen.getByRole('button', { name: /logout/i }));
+  it('shows the cart count and updates when items are added', async () => {
+    renderWithProviders(tree(), { route: '/' });
+    await userEvent.click(screen.getByText('seed'));
+    const cartLink = screen.getByRole('link', { name: /cart/i });
+    expect(cartLink).toHaveTextContent('1');
+  });
+
+  it('logout clears the token and cart and redirects to /login', async () => {
+    login('CUSTOMER');
+    renderWithProviders(tree(), { route: '/' });
+    await userEvent.click(screen.getByText('seed'));
+    await userEvent.click(screen.getByRole('button', { name: /log out/i }));
     expect(await screen.findByText('login page')).toBeInTheDocument();
     expect(localStorage.getItem('mw_token')).toBeNull();
+    expect(localStorage.getItem('mw_cart')).toMatch(/^\[\]$|^null$|^$/);
   });
 });

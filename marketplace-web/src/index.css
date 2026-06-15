@@ -1,1 +1,46 @@
 @import "tailwindcss";
+
+@theme {
+  --color-bg: #f7f7f8;
+  --color-surface: #ffffff;
+  --color-ink: #18181b;
+  --color-muted: #71717a;
+  --color-faint: #a1a1aa;
+  --color-line: #e4e4e7;
+  --color-line-strong: #d4d4d8;
+  --color-accent: #4f46e5;
+  --color-accent-press: #4338ca;
+  --color-accent-soft: #eef2ff;
+  --color-ok: #16a34a;
+  --color-warn: #ea580c;
+  --color-danger: #dc2626;
+
+  --radius-card: 16px;
+  --radius-control: 10px;
+
+  --shadow-card: 0 1px 2px rgb(24 24 27 / 0.06), 0 1px 1px rgb(24 24 27 / 0.04);
+  --shadow-lift: 0 10px 30px -12px rgb(24 24 27 / 0.18), 0 2px 6px rgb(24 24 27 / 0.06);
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+@keyframes mw-shimmer {
+  0% { background-position: -468px 0; }
+  100% { background-position: 468px 0; }
+}
+.mw-skeleton {
+  background: #ececef;
+  background-image: linear-gradient(90deg, #ececef 0px, #f4f4f6 40px, #ececef 80px);
+  background-size: 600px 100%;
+  animation: mw-shimmer 1.3s linear infinite;
+}

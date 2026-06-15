@@ -25,55 +25,36 @@ export function RegisterPage() {
     }
   }
 
+  const field = 'rounded-control border border-line-strong px-3 py-2';
+
   return (
-    <div className="mx-auto max-w-sm">
-      <h1 className="mb-4 text-2xl font-bold">Create account</h1>
+    <div className="mx-auto mt-8 max-w-sm rounded-card border border-line bg-surface p-6 shadow-card">
+      <h1 className="mb-4 text-2xl font-bold tracking-tight">Create account</h1>
       <form onSubmit={onSubmit} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">Name</span>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            className="rounded border px-3 py-2"
-          />
+          <input type="text" value={name} onChange={(e) => setName(e.target.value)} required className={field} />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">Email</span>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            className="rounded border px-3 py-2"
-          />
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className={field} />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">Password</span>
-          <input
-            type="password"
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            className="rounded border px-3 py-2"
-          />
+          <input type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required className={field} />
         </label>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-danger">{error}</p>}
         <button
           type="submit"
           disabled={mutation.isPending}
-          className="rounded bg-blue-600 px-3 py-2 text-white hover:bg-blue-500 disabled:opacity-50"
+          className="rounded-control bg-accent px-3 py-2 font-semibold text-white hover:bg-accent-press disabled:opacity-50"
         >
           {mutation.isPending ? 'Creating…' : 'Create account'}
         </button>
       </form>
-      <p className="mt-4 text-sm">
+      <p className="mt-4 text-sm text-muted">
         Have an account?{' '}
-        <Link to="/login" className="text-blue-700 underline">
-          Log in
-        </Link>
+        <Link to="/login" className="text-accent underline">Log in</Link>
       </p>
     </div>
   );
