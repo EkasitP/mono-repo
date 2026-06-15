@@ -3,7 +3,7 @@
 React + Vite single-page storefront for the polyglot marketplace. Talks **only** to the
 marketplace-api gateway; the browser never calls the Go/Rust/Python services directly.
 
-**Port:** 3000 · **Stack:** React 19, Vite, react-router 7, TanStack Query 5, Tailwind CSS v4
+**Port:** host **3001** → container 3000 (host 3000 is taken by an unrelated `open-webui` container) · **Stack:** React 19, Vite, react-router 7, TanStack Query 5, Tailwind CSS v4
 
 ## API access (no CORS)
 
@@ -19,7 +19,7 @@ This means marketplace-api needs no CORS middleware.
     make up && make seed
     cd marketplace-web
     npm install
-    npm run dev            # http://localhost:3000  (proxies /api -> :4000)
+    npm run dev            # http://localhost:3001  (proxies /api -> :4000)
 
 ## Test
 
