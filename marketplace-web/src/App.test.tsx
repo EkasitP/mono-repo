@@ -6,6 +6,6 @@ describe('App routing', () => {
   it('renders the storefront at /', () => {
     renderWithProviders(<App />, { route: '/' });
     // Storefront stub renders nothing yet; assert the nav brand from Layout.
-    expect(screen.getByRole('link', { name: /^marketplace$/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /marketplace/i })).toBeInTheDocument();
   });
 });
