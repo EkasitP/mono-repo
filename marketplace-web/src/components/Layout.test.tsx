@@ -66,4 +66,12 @@ describe('Layout', () => {
     expect(localStorage.getItem('mw_token')).toBeNull();
     expect(localStorage.getItem('mw_cart')).toMatch(/^\[\]$|^null$|^$/);
   });
+
+  it('hamburger button exists and toggling it does not throw', async () => {
+    renderWithProviders(tree(), { route: '/' });
+    const hamburger = screen.getByRole('button', { name: /menu/i });
+    expect(hamburger).toBeInTheDocument();
+    await userEvent.click(hamburger);
+    await userEvent.click(hamburger);
+  });
 });
