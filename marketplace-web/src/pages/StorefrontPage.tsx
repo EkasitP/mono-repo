@@ -39,7 +39,7 @@ export function StorefrontPage() {
 
       <section className="pb-2 pt-2">
         <p className="text-xs font-bold uppercase tracking-[0.08em] text-accent">Polyglot demo storefront</p>
-        <h1 className="mt-2.5 max-w-[620px] text-4xl font-bold leading-[1.05] tracking-[-0.03em]">
+        <h1 className="mt-2.5 max-w-[620px] text-3xl sm:text-4xl font-bold leading-[1.05] tracking-[-0.03em]">
           Everything you need, from independent stores.
         </h1>
         <p className="mt-3 max-w-[520px] text-muted">
