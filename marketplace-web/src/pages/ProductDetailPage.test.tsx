@@ -13,7 +13,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const product = {
   id: 'p1', name: 'Widget', description: 'A fine widget', storeId: 's1', createdAt: 'x',
-  price: 10, stock: 3, store: { id: 's1', name: 'Acme', slug: 'acme' },
+  price: 10, stock: 20, store: { id: 's1', name: 'Acme', slug: 'acme' },
 };
 
 function CartCount() {

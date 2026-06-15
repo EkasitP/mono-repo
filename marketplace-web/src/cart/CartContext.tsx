@@ -31,6 +31,11 @@ function readStored(): CartLine[] {
   }
 }
 
+function clampQty(product: Product, qty: number): number {
+  const floor1 = Math.max(1, Math.floor(qty || 1));
+  return product.stock != null ? Math.min(floor1, product.stock) : floor1;
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartLine[]>(() => readStored());
 
@@ -47,16 +52,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const existing = prev.find((l) => l.product.id === product.id);
       if (existing) {
         return prev.map((l) =>
-          l.product.id === product.id ? { ...l, quantity: l.quantity + qty } : l,
+          l.product.id === product.id
+            ? { ...l, quantity: clampQty(product, l.quantity + qty) }
+            : l,
         );
       }
-      return [...prev, { product, quantity: qty }];
+      return [...prev, { product, quantity: clampQty(product, qty) }];
     });
   }
 
   function setQty(productId: string, qty: number) {
-    const safe = Math.max(1, Math.floor(qty || 1));
-    setItems((prev) => prev.map((l) => (l.product.id === productId ? { ...l, quantity: safe } : l)));
+    setItems((prev) =>
+      prev.map((l) =>
+        l.product.id === productId ? { ...l, quantity: clampQty(l.product, qty) } : l,
+      ),
+    );
   }
 
   function remove(productId: string) {

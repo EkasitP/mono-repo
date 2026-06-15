@@ -7,6 +7,8 @@ down:
 	docker compose down
 
 seed:
+	-docker exec mono-repo-mongo-recommendation-1 mongosh -u root -p example --quiet --eval 'db.getSiblingDB("recommendation").purchases.deleteMany({})'
+	-docker exec mono-repo-redis-marketplace-1 redis-cli flushall
 	cd marketplace-api && npm run seed
 
 test:

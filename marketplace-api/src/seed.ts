@@ -55,6 +55,14 @@ async function main() {
       passwordHash: await hash('customer12345'),
     },
   });
+  await prisma.user.create({
+    data: {
+      email: 'demo2@marketplace.dev',
+      name: 'Demo Customer Two',
+      role: 'CUSTOMER',
+      passwordHash: await hash('customer12345'),
+    },
+  });
 
   await prisma.product.createMany({
     data: [
@@ -90,30 +98,58 @@ async function main() {
   const demoBuys: Array<[string, number]> = [
     ['Ceramic Mug', 2], ['Coffee Beans 1kg', 1], ['Cordless Drill', 1], ['Screwdriver Set', 3],
   ];
+  let published1 = 0;
   if (demoCustomer) {
-    let published = 0;
     for (const [name, qty] of demoBuys) {
       const p = productByName.get(name);
       if (!p) continue;
       const price = PRICE_BY_NAME[name] ?? 9.99;
       try {
         await publishOrderPlaced({
-          orderId: `seed-${published}`,
+          orderId: `seed-${published1}`,
           userId: demoCustomer.id,
           items: [{ productId: p.id, storeId: p.storeId, quantity: qty, unitPrice: price }],
         });
-        published++;
+        published1++;
       } catch {
         /* broker down — best-effort */
       }
     }
-    await closePublisher();
-    console.log(`Published ${published} demo purchase events for recommendation-api`);
   }
 
-  console.log('Seeded: 1 admin, 2 store owners, 1 customer, 2 stores, 6 products');
+  // Second demo customer buys products the first customer hasn't purchased,
+  // so those products become recommendations for customer@marketplace.dev.
+  const demo2Customer = await prisma.user.findUnique({ where: { email: 'demo2@marketplace.dev' } });
+  const demo2Buys: Array<[string, number]> = [
+    ['French Press', 2], ['Tape Measure', 3],
+  ];
+  let published2 = 0;
+  if (demo2Customer) {
+    for (const [name, qty] of demo2Buys) {
+      const p = productByName.get(name);
+      if (!p) continue;
+      const price = PRICE_BY_NAME[name] ?? 9.99;
+      try {
+        await publishOrderPlaced({
+          orderId: `seed2-${published2}`,
+          userId: demo2Customer.id,
+          items: [{ productId: p.id, storeId: p.storeId, quantity: qty, unitPrice: price }],
+        });
+        published2++;
+      } catch {
+        /* broker down — best-effort */
+      }
+    }
+  }
+
+  await closePublisher();
+  console.log(`Published ${published1} demo purchase events for customer@marketplace.dev`);
+  console.log(`Published ${published2} demo purchase events for demo2@marketplace.dev`);
+
+  console.log('Seeded: 1 admin, 2 store owners, 2 customers, 2 stores, 6 products');
   console.log('Logins (password): admin@marketplace.dev (admin12345),');
-  console.log('owner@acme.dev / owner@bolt.dev (owner12345), customer@marketplace.dev (customer12345)');
+  console.log('owner@acme.dev / owner@bolt.dev (owner12345),');
+  console.log('customer@marketplace.dev / demo2@marketplace.dev (customer12345)');
 }
 
 main()
