@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthProvider } from '../auth/AuthContext';
+import { CartProvider } from '../cart/CartContext';
 
 export function makeQueryClient() {
   return new QueryClient({
@@ -18,7 +19,9 @@ export function renderWithProviders(
     return (
       <QueryClientProvider client={client}>
         <AuthProvider>
-          <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
+          <CartProvider>
+            <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
+          </CartProvider>
         </AuthProvider>
       </QueryClientProvider>
     );
