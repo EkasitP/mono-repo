@@ -14,6 +14,8 @@ const base: Product = {
   createdAt: '2026-06-14T00:00:00.000Z',
   price: 19.99,
   stock: 5,
+  ratingAvg: null,
+  ratingCount: 0,
   store: { id: 's1', name: 'Acme', slug: 'acme' },
 };
 

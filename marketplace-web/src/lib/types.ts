@@ -34,7 +34,25 @@ export interface Product {
   createdAt: string;
   price: number | null;
   stock: number | null;
+  ratingAvg: number | null;
+  ratingCount: number;
   store: StoreRef;
+}
+
+export interface Review {
+  id: string;
+  rating: number;
+  body: string;
+  author: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProductReviews {
+  average: number | null;
+  count: number;
+  reviews: Review[];
+  viewer?: { canReview: boolean; myReviewId: string | null };
 }
 
 export interface OrderItem {
