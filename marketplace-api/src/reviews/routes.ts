@@ -22,6 +22,8 @@ function toView(r: ReviewRow) {
 
 router.get('/products/:id/reviews', optionalAuth, async (req, res) => {
   const productId = req.params.id;
+  const product = await prisma.product.findUnique({ where: { id: productId }, select: { id: true } });
+  if (!product) return res.status(404).json({ error: 'product not found' });
   const reviews = await prisma.review.findMany({
     where: { productId },
     include: { user: { select: { name: true } } },
