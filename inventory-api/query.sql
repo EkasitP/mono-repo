@@ -20,3 +20,11 @@ SET
     updated_at = NOW()
 WHERE product_id = $1
 RETURNING product_id, store_id, quantity, updated_at;
+
+-- name: IncrementStock :one
+UPDATE stock
+SET
+    quantity   = quantity + $2,
+    updated_at = NOW()
+WHERE product_id = $1
+RETURNING product_id, store_id, quantity, updated_at;

@@ -55,6 +55,32 @@ func (q *Queries) GetStock(ctx context.Context, productID pgtype.UUID) (Stock, e
 	return i, err
 }
 
+const incrementStock = `-- name: IncrementStock :one
+UPDATE stock
+SET
+    quantity   = quantity + $2,
+    updated_at = NOW()
+WHERE product_id = $1
+RETURNING product_id, store_id, quantity, updated_at
+`
+
+type IncrementStockParams struct {
+	ProductID pgtype.UUID `json:"product_id"`
+	Quantity  int32       `json:"quantity"`
+}
+
+func (q *Queries) IncrementStock(ctx context.Context, arg IncrementStockParams) (Stock, error) {
+	row := q.db.QueryRow(ctx, incrementStock, arg.ProductID, arg.Quantity)
+	var i Stock
+	err := row.Scan(
+		&i.ProductID,
+		&i.StoreID,
+		&i.Quantity,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const upsertStock = `-- name: UpsertStock :one
 INSERT INTO stock (product_id, store_id, quantity, updated_at)
 VALUES ($1, $2, $3, NOW())
