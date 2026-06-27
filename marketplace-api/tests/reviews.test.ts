@@ -6,7 +6,7 @@ vi.mock('../src/clients/inventory.js', () => ({ getStock: vi.fn() }));
 
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/db.js';
-import { resetDb, createCustomer, createStoreWithOwner } from './helpers.js';
+import { resetDb, createCustomer, createStoreWithOwner, createAdmin } from './helpers.js';
 
 const app = createApp();
 
@@ -106,5 +106,49 @@ describe('GET /products/:id/reviews', () => {
   it('returns 404 for a non-existent product', async () => {
     const res = await request(app).get('/products/00000000-0000-0000-0000-000000000000/reviews');
     expect(res.status).toBe(404);
+  });
+});
+
+describe('PATCH/DELETE /reviews/:reviewId', () => {
+  async function reviewBy(slug = 'acme') {
+    const { user, token } = await createCustomer();
+    const product = await seedProduct(slug);
+    await placeOrder(user.id, product);
+    const created = await request(app).post(`/products/${product.id}/reviews`).set('Authorization', `Bearer ${token}`).send({ rating: 3, body: 'ok' });
+    return { user, token, product, reviewId: created.body.id as string };
+  }
+
+  it('lets the author edit their review', async () => {
+    const { token, reviewId } = await reviewBy();
+    const res = await request(app).patch(`/reviews/${reviewId}`).set('Authorization', `Bearer ${token}`).send({ rating: 5, body: 'updated' });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ rating: 5, body: 'updated' });
+  });
+
+  it('forbids a non-author from editing (403)', async () => {
+    const { reviewId } = await reviewBy();
+    const other = await createCustomer();
+    const res = await request(app).patch(`/reviews/${reviewId}`).set('Authorization', `Bearer ${other.token}`).send({ rating: 1, body: 'sabotage' });
+    expect(res.status).toBe(403);
+  });
+
+  it('lets the author delete their review (204)', async () => {
+    const { token, reviewId } = await reviewBy();
+    const res = await request(app).delete(`/reviews/${reviewId}`).set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(204);
+  });
+
+  it('lets an ADMIN delete any review (204)', async () => {
+    const { reviewId } = await reviewBy();
+    const { token: adminToken } = await createAdmin();
+    const res = await request(app).delete(`/reviews/${reviewId}`).set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(204);
+  });
+
+  it('forbids a STORE_OWNER from deleting a review (403)', async () => {
+    const { reviewId } = await reviewBy('acme');
+    const { token: ownerToken } = await createStoreWithOwner('bolt');
+    const res = await request(app).delete(`/reviews/${reviewId}`).set('Authorization', `Bearer ${ownerToken}`);
+    expect(res.status).toBe(403);
   });
 });
