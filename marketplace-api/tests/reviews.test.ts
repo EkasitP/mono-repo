@@ -151,4 +151,10 @@ describe('PATCH/DELETE /reviews/:reviewId', () => {
     const res = await request(app).delete(`/reviews/${reviewId}`).set('Authorization', `Bearer ${ownerToken}`);
     expect(res.status).toBe(403);
   });
+
+  it('rejects an empty PATCH body (400)', async () => {
+    const { token, reviewId } = await reviewBy();
+    const res = await request(app).patch(`/reviews/${reviewId}`).set('Authorization', `Bearer ${token}`).send({});
+    expect(res.status).toBe(400);
+  });
 });

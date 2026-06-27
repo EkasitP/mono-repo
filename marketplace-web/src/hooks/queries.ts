@@ -144,7 +144,7 @@ export function useCreateStore() {
 
 export function useProductReviews(productId: string) {
   return useQuery({
-    queryKey: ['products', productId, 'reviews'],
+    queryKey: qk.productReviews(productId),
     queryFn: () => apiRequest<ProductReviews>(`/products/${productId}/reviews`),
     enabled: Boolean(productId),
   });
@@ -161,8 +161,8 @@ export function useCreateReview(productId: string) {
     mutationFn: (input: ReviewInput) =>
       apiRequest<Review>(`/products/${productId}/reviews`, { method: 'POST', body: input }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['products', productId, 'reviews'] });
-      qc.invalidateQueries({ queryKey: ['products', productId] });
+      qc.invalidateQueries({ queryKey: qk.productReviews(productId) });
+      qc.invalidateQueries({ queryKey: qk.product(productId) });
       qc.invalidateQueries({ queryKey: qk.products });
     },
   });
@@ -173,7 +173,7 @@ export function useUpdateReview(productId: string) {
   return useMutation({
     mutationFn: ({ id, ...body }: ReviewInput & { id: string }) =>
       apiRequest<Review>(`/reviews/${id}`, { method: 'PATCH', body }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['products', productId, 'reviews'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.productReviews(productId) }),
   });
 }
 
@@ -182,8 +182,8 @@ export function useDeleteReview(productId: string) {
   return useMutation({
     mutationFn: (id: string) => apiRequest<void>(`/reviews/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['products', productId, 'reviews'] });
-      qc.invalidateQueries({ queryKey: ['products', productId] });
+      qc.invalidateQueries({ queryKey: qk.productReviews(productId) });
+      qc.invalidateQueries({ queryKey: qk.product(productId) });
       qc.invalidateQueries({ queryKey: qk.products });
     },
   });

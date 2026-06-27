@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../db.js';
 import { requireAuth, requireRole, optionalAuth } from '../auth/middleware.js';
 import { hasPurchased } from './eligibility.js';
@@ -54,16 +55,20 @@ router.post('/products/:id/reviews', requireAuth, requireRole('CUSTOMER'), async
   if (!(await hasPurchased(req.user!.sub, productId))) {
     return res.status(403).json({ error: 'must purchase before reviewing' });
   }
-  const existing = await prisma.review.findUnique({
-    where: { userId_productId: { userId: req.user!.sub, productId } },
-  });
-  if (existing) return res.status(409).json({ error: 'already reviewed' });
 
-  const review = await prisma.review.create({
-    data: { productId, userId: req.user!.sub, rating: parsed.data.rating, body: parsed.data.body },
-    include: { user: { select: { name: true } } },
-  });
-  res.status(201).json(toView(review));
+  try {
+    const review = await prisma.review.create({
+      data: { productId, userId: req.user!.sub, rating: parsed.data.rating, body: parsed.data.body },
+      include: { user: { select: { name: true } } },
+    });
+    res.status(201).json(toView(review));
+  } catch (err) {
+    // Race backstop: concurrent duplicate submit hits the unique index → map to 409.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      return res.status(409).json({ error: 'already reviewed' });
+    }
+    throw err;
+  }
 });
 
 const patchSchema = reviewSchema.partial();
@@ -71,6 +76,9 @@ const patchSchema = reviewSchema.partial();
 router.patch('/reviews/:reviewId', requireAuth, async (req, res) => {
   const parsed = patchSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.issues });
+  if (parsed.data.rating === undefined && parsed.data.body === undefined) {
+    return res.status(400).json({ error: 'at least one of rating or body must be provided' });
+  }
 
   const review = await prisma.review.findUnique({ where: { id: req.params.reviewId } });
   if (!review) return res.status(404).json({ error: 'review not found' });
