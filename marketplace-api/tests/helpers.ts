@@ -37,10 +37,12 @@ export async function createStoreWithOwner(slug: string) {
   return { store, owner, token: signToken({ sub: owner.id, role: 'STORE_OWNER', storeId: store.id }) };
 }
 
+let customerCount = 0;
 export async function createCustomer() {
+  customerCount++;
   const user = await prisma.user.create({
     data: {
-      email: 'customer@test.dev',
+      email: `customer${customerCount}@test.dev`,
       name: 'Customer',
       role: 'CUSTOMER',
       passwordHash: await bcrypt.hash('customer12345', 10),

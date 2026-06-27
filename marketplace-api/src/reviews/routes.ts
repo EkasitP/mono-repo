@@ -66,4 +66,32 @@ router.post('/products/:id/reviews', requireAuth, requireRole('CUSTOMER'), async
   res.status(201).json(toView(review));
 });
 
+const patchSchema = reviewSchema.partial();
+
+router.patch('/reviews/:reviewId', requireAuth, async (req, res) => {
+  const parsed = patchSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues });
+
+  const review = await prisma.review.findUnique({ where: { id: req.params.reviewId } });
+  if (!review) return res.status(404).json({ error: 'review not found' });
+  if (review.userId !== req.user!.sub) return res.status(403).json({ error: 'not your review' });
+
+  const updated = await prisma.review.update({
+    where: { id: review.id },
+    data: { rating: parsed.data.rating ?? review.rating, body: parsed.data.body ?? review.body },
+    include: { user: { select: { name: true } } },
+  });
+  res.json(toView(updated));
+});
+
+router.delete('/reviews/:reviewId', requireAuth, async (req, res) => {
+  const review = await prisma.review.findUnique({ where: { id: req.params.reviewId } });
+  if (!review) return res.status(404).json({ error: 'review not found' });
+  const isAuthor = review.userId === req.user!.sub;
+  const isAdmin = req.user!.role === 'ADMIN';
+  if (!isAuthor && !isAdmin) return res.status(403).json({ error: 'forbidden' });
+  await prisma.review.delete({ where: { id: review.id } });
+  res.status(204).end();
+});
+
 export default router;
