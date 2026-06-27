@@ -22,6 +22,7 @@ model User {
   storeId      String?
   store        Store?   @relation(fields: [storeId], references: [id])
   orders       Order[]
+  reviews      Review[]
   createdAt    DateTime @default(now())
 }
 
@@ -42,6 +43,7 @@ model Product {
   name        String
   description String?
   orderItems  OrderItem[]
+  reviews     Review[]
   createdAt   DateTime    @default(now())
 
   @@index([storeId])
@@ -70,5 +72,20 @@ model OrderItem {
   unitPrice Decimal @db.Decimal(12, 2)
 
   @@index([orderId])
+  @@index([productId])
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  rating    Int
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, productId])
   @@index([productId])
 }
