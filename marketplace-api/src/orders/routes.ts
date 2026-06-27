@@ -4,9 +4,13 @@ import { prisma } from '../db.js';
 import { requireAuth, requireRole } from '../auth/middleware.js';
 import { getPrice } from '../clients/pricing.js';
 import { getStock } from '../clients/inventory.js';
-import { publishOrderPlaced } from '../events/publisher.js';
+import { publishOrderPlaced, publishOrderCancelled } from '../events/publisher.js';
 
 const router = Router();
+
+// Order lifecycle states. `status` is a plain string column; these are the only
+// values in use. PLACED -> CANCELLED is currently the only transition.
+const OrderStatus = { PLACED: 'PLACED', CANCELLED: 'CANCELLED' } as const;
 
 const placeSchema = z.object({
   items: z
@@ -71,6 +75,37 @@ router.post('/', requireAuth, requireRole('CUSTOMER'), async (req, res) => {
   // Accepted for v1; v2 should add an outbox/retry. See publisher JSDoc.
   await publishOrderPlaced({ orderId: order.id, userId: order.userId, items: lines });
   res.status(201).json(order);
+});
+
+router.post('/:id/cancel', requireAuth, requireRole('CUSTOMER'), async (req, res) => {
+  const order = await prisma.order.findUnique({
+    where: { id: req.params.id },
+    include: { items: true },
+  });
+  if (!order) return res.status(404).json({ error: 'order not found' });
+  if (order.userId !== req.user!.sub) return res.status(403).json({ error: 'not your order' });
+  if (order.status !== OrderStatus.PLACED) {
+    return res.status(409).json({ error: `cannot cancel order in status ${order.status}` });
+  }
+
+  const updated = await prisma.order.update({
+    where: { id: order.id },
+    data: { status: OrderStatus.CANCELLED },
+    include: { items: true },
+  });
+
+  // Mirror of order.placed: committed first, then published (v1 — no outbox/retry).
+  await publishOrderCancelled({
+    orderId: updated.id,
+    userId: updated.userId,
+    items: updated.items.map((i) => ({
+      productId: i.productId,
+      storeId: i.storeId,
+      quantity: i.quantity,
+      unitPrice: Number(i.unitPrice),
+    })),
+  });
+  res.status(200).json(updated);
 });
 
 router.get('/', requireAuth, async (req, res) => {

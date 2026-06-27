@@ -16,10 +16,12 @@ import (
 )
 
 const (
-	exchange   = "marketplace"
-	routingKey = "order.placed"
-	queueName  = "inventory.order.placed"
-	prefetch   = 10
+	exchange       = "marketplace"
+	prefetch       = 10
+	rkPlaced       = "order.placed"
+	rkCancelled    = "order.cancelled"
+	queuePlaced    = "inventory.order.placed"
+	queueCancelled = "inventory.order.cancelled"
 )
 
 type OrderItem struct {
@@ -65,6 +67,27 @@ func (c *Consumer) ApplyOrder(ctx context.Context, ev OrderPlaced) error {
 	return nil
 }
 
+// RevertOrder increments stock for each item — the mirror of ApplyOrder, run
+// when an order is cancelled. Unknown products are skipped, same as ApplyOrder.
+func (c *Consumer) RevertOrder(ctx context.Context, ev OrderPlaced) error {
+	for _, item := range ev.Items {
+		var pid pgtype.UUID
+		if err := pid.Scan(item.ProductID); err != nil {
+			slog.Warn("invalid productId, skipping", "productId", item.ProductID)
+			continue
+		}
+		_, err := c.q.IncrementStock(ctx, db.IncrementStockParams{ProductID: pid, Quantity: item.Quantity})
+		if errors.Is(err, pgx.ErrNoRows) {
+			slog.Warn("no stock row for product, skipping", "productId", item.ProductID)
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("increment %s: %w", item.ProductID, err)
+		}
+	}
+	return nil
+}
+
 // Run consumes order.placed until ctx is cancelled, reconnecting with backoff.
 func (c *Consumer) Run(ctx context.Context) {
 	backoff := time.Second
@@ -104,22 +127,19 @@ func (c *Consumer) runOnce(ctx context.Context) error {
 	if err := ch.ExchangeDeclare(exchange, "topic", true, false, false, false, nil); err != nil {
 		return fmt.Errorf("exchange: %w", err)
 	}
-	q, err := ch.QueueDeclare(queueName, true, false, false, false, nil)
-	if err != nil {
-		return fmt.Errorf("queue: %w", err)
-	}
-	if err := ch.QueueBind(q.Name, routingKey, exchange, false, nil); err != nil {
-		return fmt.Errorf("bind: %w", err)
-	}
 	if err := ch.Qos(prefetch, 0, false); err != nil {
 		return fmt.Errorf("qos: %w", err)
 	}
-	msgs, err := ch.Consume(q.Name, "", false, false, false, false, nil)
+	placed, err := bindQueue(ch, queuePlaced, rkPlaced)
 	if err != nil {
-		return fmt.Errorf("consume: %w", err)
+		return err
+	}
+	cancelled, err := bindQueue(ch, queueCancelled, rkCancelled)
+	if err != nil {
+		return err
 	}
 	connClose := conn.NotifyClose(make(chan *amqp.Error, 1))
-	slog.Info("consumer ready", "queue", q.Name)
+	slog.Info("consumer ready", "queues", []string{queuePlaced, queueCancelled})
 
 	for {
 		select {
@@ -130,22 +150,50 @@ func (c *Consumer) runOnce(ctx context.Context) error {
 				return fmt.Errorf("conn closed: %w", e)
 			}
 			return fmt.Errorf("conn closed")
-		case msg, ok := <-msgs:
+		case msg, ok := <-placed:
 			if !ok {
 				return fmt.Errorf("delivery channel closed")
 			}
-			var ev OrderPlaced
-			if err := json.Unmarshal(msg.Body, &ev); err != nil {
-				slog.Warn("malformed message discarded", "err", err)
-				_ = msg.Ack(false)
-				continue
+			c.process(ctx, msg, c.ApplyOrder)
+		case msg, ok := <-cancelled:
+			if !ok {
+				return fmt.Errorf("delivery channel closed")
 			}
-			if err := c.ApplyOrder(ctx, ev); err != nil {
-				slog.Error("apply failed; nack", "err", err)
-				_ = msg.Nack(false, false)
-				continue
-			}
-			_ = msg.Ack(false)
+			c.process(ctx, msg, c.RevertOrder)
 		}
 	}
+}
+
+// bindQueue declares a durable queue, binds it to one routing key, and starts
+// consuming (manual ack). Returns the delivery channel.
+func bindQueue(ch *amqp.Channel, queue, key string) (<-chan amqp.Delivery, error) {
+	q, err := ch.QueueDeclare(queue, true, false, false, false, nil)
+	if err != nil {
+		return nil, fmt.Errorf("queue %s: %w", queue, err)
+	}
+	if err := ch.QueueBind(q.Name, key, exchange, false, nil); err != nil {
+		return nil, fmt.Errorf("bind %s: %w", queue, err)
+	}
+	msgs, err := ch.Consume(q.Name, "", false, false, false, false, nil)
+	if err != nil {
+		return nil, fmt.Errorf("consume %s: %w", queue, err)
+	}
+	return msgs, nil
+}
+
+// process decodes one delivery and applies the handler, ack/nack-ing to match
+// the existing order.placed semantics (ack malformed; nack on handler error).
+func (c *Consumer) process(ctx context.Context, msg amqp.Delivery, apply func(context.Context, OrderPlaced) error) {
+	var ev OrderPlaced
+	if err := json.Unmarshal(msg.Body, &ev); err != nil {
+		slog.Warn("malformed message discarded", "err", err)
+		_ = msg.Ack(false)
+		return
+	}
+	if err := apply(ctx, ev); err != nil {
+		slog.Error("apply failed; nack", "err", err)
+		_ = msg.Nack(false, false)
+		return
+	}
+	_ = msg.Ack(false)
 }

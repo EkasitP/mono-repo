@@ -74,3 +74,32 @@ func TestApplyOrderDecrementsAndClamps(t *testing.T) {
 		Items: []consumer.OrderItem{{ProductID: "00000000-0000-0000-0000-000000000000", StoreID: storeA, Quantity: 1}},
 	}))
 }
+
+func TestRevertOrderIncrementsAndSkipsUnknown(t *testing.T) {
+	_, err := testPool.Exec(context.Background(), "TRUNCATE stock")
+	require.NoError(t, err)
+	q := db.New(testPool)
+	ctx := context.Background()
+
+	var pid, sid pgtype.UUID
+	require.NoError(t, pid.Scan(productA))
+	require.NoError(t, sid.Scan(storeA))
+	_, err = q.UpsertStock(ctx, db.UpsertStockParams{ProductID: pid, StoreID: sid, Quantity: 2})
+	require.NoError(t, err)
+
+	c := consumer.New("", q) // url unused for RevertOrder
+
+	// Cancelling an order restocks the cancelled quantities.
+	require.NoError(t, c.RevertOrder(ctx, consumer.OrderPlaced{
+		OrderID: "o1", UserID: "u1",
+		Items: []consumer.OrderItem{{ProductID: productA, StoreID: storeA, Quantity: 3}},
+	}))
+	got, err := q.GetStock(ctx, pid)
+	require.NoError(t, err)
+	assert.Equal(t, int32(5), got.Quantity)
+
+	// Unknown product is skipped, not an error.
+	require.NoError(t, c.RevertOrder(ctx, consumer.OrderPlaced{
+		Items: []consumer.OrderItem{{ProductID: "00000000-0000-0000-0000-000000000000", StoreID: storeA, Quantity: 1}},
+	}))
+}
