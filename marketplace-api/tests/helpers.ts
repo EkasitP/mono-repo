@@ -3,6 +3,7 @@ import { prisma } from '../src/db.js';
 import { signToken } from '../src/auth/jwt.js';
 
 export async function resetDb() {
+  await prisma.review.deleteMany();
   await prisma.orderItem.deleteMany();
   await prisma.order.deleteMany();
   await prisma.product.deleteMany();
