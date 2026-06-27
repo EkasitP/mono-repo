@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useProduct } from '../hooks/queries';
 import { useCart } from '../cart/CartContext';
 import { productVisual } from '../lib/productVisuals';
+import { ProductReviews } from '../components/ProductReviews';
 
 export function ProductDetailPage() {
   const { id = '' } = useParams();
@@ -75,6 +76,9 @@ export function ProductDetailPage() {
             Add to cart
           </button>
         </div>
+      </div>
+      <div className="md:col-span-2">
+        <ProductReviews productId={product.id} />
       </div>
     </div>
   );
