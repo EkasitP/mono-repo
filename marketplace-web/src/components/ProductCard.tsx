@@ -2,8 +2,9 @@ import { Link } from 'react-router-dom';
 import type { Product } from '../lib/types';
 import { productVisual } from '../lib/productVisuals';
 import { useCart } from '../cart/CartContext';
+import { StarRating } from './StarRating';
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ product, showRating = false }: { product: Product; showRating?: boolean }) {
   const { add } = useCart();
   const { emoji, gradient } = productVisual(product);
   const unpriced = product.price === null;
@@ -38,6 +39,9 @@ export function ProductCard({ product }: { product: Product }) {
       </Link>
       <div className="flex flex-1 flex-col gap-1 px-4 pb-4 pt-1">
         {product.description && <p className="text-[13px] text-muted">{product.description}</p>}
+        {showRating && product.ratingCount > 0 && (
+          <div className="pt-1"><StarRating value={product.ratingAvg} count={product.ratingCount} /></div>
+        )}
         <div className="mt-auto flex items-center justify-between pt-2.5">
           <span className={`text-lg font-bold tracking-tight ${unpriced ? 'text-faint' : 'text-ink'}`}>
             {priceLabel}
