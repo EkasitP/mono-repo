@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
 import { useCart } from '../cart/CartContext';
+import { ChatWidget } from './chat';
 
 export function Layout() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -107,6 +108,10 @@ export function Layout() {
       <main className="mx-auto max-w-5xl px-6 py-8">
         <Outlet />
       </main>
+
+      {/* Floating voice/text shopping assistant — persists across routes.
+          Keyed by user so it resets (and drops its Gemini session) on login/logout. */}
+      <ChatWidget key={user?.id ?? 'guest'} />
     </div>
   );
 }

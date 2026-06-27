@@ -11,6 +11,7 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:4000',
         changeOrigin: true,
+        ws: true, // proxy the WebSocket upgrade for /api/voice/live (voice assistant)
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },

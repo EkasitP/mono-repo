@@ -70,6 +70,12 @@ services:
       PRICING_API_URL: http://pricing-api:4002
       INVENTORY_API_URL: http://inventory-api:4001
       RECOMMENDATION_API_URL: http://recommendation-api:4003
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      # Realtime voice assistant (Gemini Live). Reuses GEMINI_API_KEY above.
+      GEMINI_LIVE_MODEL: ${GEMINI_LIVE_MODEL:-gemini-3.1-flash-live-preview}
+      VOICE_LOCALE: ${VOICE_LOCALE:-th-TH}
+      MAX_LIVE_SESSIONS: ${MAX_LIVE_SESSIONS:-20}
     ports:
       - "4000:4000"
     healthcheck:

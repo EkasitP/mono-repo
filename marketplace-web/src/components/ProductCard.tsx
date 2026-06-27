@@ -20,15 +20,23 @@ export function ProductCard({ product }: { product: Product }) {
 
   return (
     <div className="group flex flex-col overflow-hidden rounded-card border border-line bg-surface shadow-card transition duration-150 hover:-translate-y-[3px] hover:shadow-lift">
-      <Link to={`/products/${product.id}`} className="flex flex-col">
+      <Link
+        to={`/products/${product.id}`}
+        className="flex flex-col rounded-t-card outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+      >
         <div
-          className="relative grid aspect-[16/11] place-items-center text-5xl"
+          className="relative grid aspect-[16/11] place-items-center overflow-hidden text-5xl"
           style={{ background: gradient }}
         >
           <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-ink shadow-card">
             {product.store.name}
           </span>
-          <span aria-hidden="true">{emoji}</span>
+          <span
+            aria-hidden="true"
+            className="transition-transform duration-300 ease-out group-hover:scale-110"
+          >
+            {emoji}
+          </span>
         </div>
         <div className="px-4 pt-4">
           <span className="text-[15.5px] font-semibold tracking-tight hover:text-accent">
