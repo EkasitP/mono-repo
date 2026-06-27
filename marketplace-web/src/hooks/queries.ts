@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../lib/api';
-import type { AuthResponse, Order, Product, Recommendation, Store } from '../lib/types';
+import type { AuthResponse, ChatSearchResult, Order, Product, Recommendation, Store } from '../lib/types';
 
 export const qk = {
   products: ['products'] as const,
@@ -92,6 +92,13 @@ export function usePlaceOrder() {
       qc.invalidateQueries({ queryKey: qk.recommendations });
       qc.invalidateQueries({ queryKey: ['stores'] });
     },
+  });
+}
+
+export function useChatSearch() {
+  return useMutation({
+    mutationFn: (message: string) =>
+      apiRequest<ChatSearchResult>('/search/chat', { method: 'POST', body: { message } }),
   });
 }
 

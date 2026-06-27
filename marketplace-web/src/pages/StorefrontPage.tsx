@@ -3,13 +3,13 @@ import { useProducts } from '../hooks/queries';
 import { ProductCard } from '../components/ProductCard';
 import { SkeletonCard } from '../components/Skeleton';
 import { RecommendationStrip } from '../components/RecommendationStrip';
+import { ChatSearch } from '../components/ChatSearch';
 import { useAuth } from '../auth/AuthContext';
 
 export function StorefrontPage() {
   const { isAuthenticated } = useAuth();
   const { data: products, isLoading, isError, error } = useProducts();
 
-  const [query, setQuery] = useState('');
   const [store, setStore] = useState<string>('all');
 
   const stores = useMemo(() => {
@@ -18,15 +18,10 @@ export function StorefrontPage() {
     return Array.from(map, ([id, name]) => ({ id, name }));
   }, [products]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return (products ?? []).filter((p) => {
-      const matchesStore = store === 'all' || p.store.id === store;
-      const matchesQuery =
-        q === '' || p.name.toLowerCase().includes(q) || p.store.name.toLowerCase().includes(q);
-      return matchesStore && matchesQuery;
-    });
-  }, [products, query, store]);
+  const filtered = useMemo(
+    () => (products ?? []).filter((p) => store === 'all' || p.store.id === store),
+    [products, store],
+  );
 
   const chip = (active: boolean) =>
     `rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition ${
@@ -37,21 +32,16 @@ export function StorefrontPage() {
     <div>
       {isAuthenticated && <RecommendationStrip />}
 
-      <section className="pb-2 pt-2">
-        <p className="text-xs font-bold uppercase tracking-[0.08em] text-accent">Polyglot demo storefront</p>
-        <h1 className="mt-2.5 max-w-[620px] text-3xl sm:text-4xl font-bold leading-[1.05] tracking-[-0.03em]">
-          Everything you need, from independent stores.
+      <section className="pb-2 pt-3">
+        <h1 className="max-w-[15ch] text-3xl font-bold leading-[1.05] tracking-[-0.03em] text-balance sm:text-[2.5rem]">
+          Tell us what you need.
         </h1>
-        <p className="mt-3 max-w-[520px] text-muted">
-          Browse live inventory and pricing across every store — one cart, one checkout.
+        <p className="mt-3 max-w-[56ch] text-pretty text-muted">
+          Describe it in your own words and the assistant finds it across every store, with live
+          prices and stock, ready for one cart.
         </p>
-        <div className="mt-5 max-w-[520px]">
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search products, stores…"
-            className="w-full rounded-xl border border-line-strong bg-surface px-3.5 py-3 text-sm outline-none placeholder:text-faint focus:border-accent"
-          />
+        <div className="mt-6 max-w-[720px]">
+          <ChatSearch />
         </div>
       </section>
 
@@ -83,9 +73,6 @@ export function StorefrontPage() {
       )}
       {isError && <p className="text-danger">Failed to load products: {(error as Error).message}</p>}
       {products && products.length === 0 && <p className="text-muted">No products yet.</p>}
-      {products && products.length > 0 && filtered.length === 0 && (
-        <p className="text-muted">No matches for your search.</p>
-      )}
       {filtered.length > 0 && (
         <div className="grid grid-cols-1 gap-5 pb-10 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((p) => (

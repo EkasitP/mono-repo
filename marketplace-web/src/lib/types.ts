@@ -60,3 +60,8 @@ export interface Recommendation {
   store: StoreRef;
   score: number;
 }
+
+export interface ChatSearchResult {
+  reply: string;
+  products: Product[];
+}

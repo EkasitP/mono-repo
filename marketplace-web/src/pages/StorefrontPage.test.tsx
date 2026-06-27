@@ -46,15 +46,6 @@ describe('StorefrontPage', () => {
     expect(await screen.findByText(/failed to load products/i)).toBeInTheDocument();
   });
 
-  it('filters by search text (name)', async () => {
-    stubProducts(products);
-    renderWithProviders(<StorefrontPage />);
-    await screen.findByText('Coffee Beans');
-    await userEvent.type(screen.getByPlaceholderText(/search/i), 'drill');
-    await waitFor(() => expect(screen.queryByText('Coffee Beans')).not.toBeInTheDocument());
-    expect(screen.getByText('Cordless Drill')).toBeInTheDocument();
-  });
-
   it('filters by store chip', async () => {
     stubProducts(products);
     renderWithProviders(<StorefrontPage />);
@@ -62,13 +53,5 @@ describe('StorefrontPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Bolt' }));
     await waitFor(() => expect(screen.queryByText('Coffee Beans')).not.toBeInTheDocument());
     expect(screen.getByText('Cordless Drill')).toBeInTheDocument();
-  });
-
-  it('shows a no-matches message when search excludes everything', async () => {
-    stubProducts(products);
-    renderWithProviders(<StorefrontPage />);
-    await screen.findByText('Coffee Beans');
-    await userEvent.type(screen.getByPlaceholderText(/search/i), 'zzzzz');
-    expect(await screen.findByText(/no matches/i)).toBeInTheDocument();
   });
 });
