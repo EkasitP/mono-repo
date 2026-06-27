@@ -14,6 +14,8 @@ const base: Product = {
   createdAt: '2026-06-14T00:00:00.000Z',
   price: 19.99,
   stock: 5,
+  ratingAvg: null,
+  ratingCount: 0,
   store: { id: 's1', name: 'Acme', slug: 'acme' },
 };
 
@@ -65,5 +67,22 @@ describe('ProductCard', () => {
   it('links to the product detail page', () => {
     renderWithProviders(<ProductCard product={base} />);
     expect(screen.getByRole('link')).toHaveAttribute('href', '/products/p1');
+  });
+});
+
+describe('ProductCard rating', () => {
+  it('shows the rating when showRating is true', () => {
+    renderWithProviders(<ProductCard product={{ ...base, ratingAvg: 4, ratingCount: 2 }} showRating={true} />);
+    expect(screen.getByLabelText('4.0 out of 5')).toBeInTheDocument();
+  });
+
+  it('hides the rating when showRating is false', () => {
+    renderWithProviders(<ProductCard product={{ ...base, ratingAvg: 4, ratingCount: 2 }} showRating={false} />);
+    expect(screen.queryByLabelText('4.0 out of 5')).not.toBeInTheDocument();
+  });
+
+  it('hides the rating when ratingCount is 0 even if showRating is true', () => {
+    renderWithProviders(<ProductCard product={{ ...base, ratingAvg: null, ratingCount: 0 }} showRating={true} />);
+    expect(screen.queryByLabelText(/out of 5/)).not.toBeInTheDocument();
   });
 });

@@ -31,3 +31,15 @@ export function requireRole(...roles: RoleName[]) {
     next();
   };
 }
+
+export function optionalAuth(req: Request, _res: Response, next: NextFunction) {
+  const header = req.headers.authorization;
+  if (header?.startsWith('Bearer ')) {
+    try {
+      req.user = verifyToken(header.slice(7));
+    } catch {
+      // invalid token — proceed as anonymous
+    }
+  }
+  next();
+}
