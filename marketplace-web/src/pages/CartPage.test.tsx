@@ -20,6 +20,8 @@ const prod: Product = {
   createdAt: 'x',
   price: 10,
   stock: 5,
+  ratingAvg: null,
+  ratingCount: 0,
   store: { id: 's1', name: 'Acme', slug: 'acme' },
 };
 

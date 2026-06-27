@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../lib/api';
-import type { AuthResponse, Order, Product, Recommendation, Store } from '../lib/types';
+import type { AuthResponse, Order, Product, ProductReviews, Recommendation, Review, Store } from '../lib/types';
 
 export const qk = {
   products: ['products'] as const,
   product: (id: string) => ['products', id] as const,
+  productReviews: (id: string) => ['products', id, 'reviews'] as const,
   orders: ['orders'] as const,
   recommendations: ['recommendations'] as const,
   stores: ['stores'] as const,
@@ -138,5 +139,52 @@ export function useCreateStore() {
     mutationFn: (input: CreateStoreInput) =>
       apiRequest<{ store: Store; owner: { id: string; email: string } }>('/stores', { method: 'POST', body: input }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.stores }),
+  });
+}
+
+export function useProductReviews(productId: string) {
+  return useQuery({
+    queryKey: ['products', productId, 'reviews'],
+    queryFn: () => apiRequest<ProductReviews>(`/products/${productId}/reviews`),
+    enabled: Boolean(productId),
+  });
+}
+
+export interface ReviewInput {
+  rating: number;
+  body: string;
+}
+
+export function useCreateReview(productId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ReviewInput) =>
+      apiRequest<Review>(`/products/${productId}/reviews`, { method: 'POST', body: input }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['products', productId, 'reviews'] });
+      qc.invalidateQueries({ queryKey: ['products', productId] });
+      qc.invalidateQueries({ queryKey: qk.products });
+    },
+  });
+}
+
+export function useUpdateReview(productId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: ReviewInput & { id: string }) =>
+      apiRequest<Review>(`/reviews/${id}`, { method: 'PATCH', body }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['products', productId, 'reviews'] }),
+  });
+}
+
+export function useDeleteReview(productId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiRequest<void>(`/reviews/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['products', productId, 'reviews'] });
+      qc.invalidateQueries({ queryKey: ['products', productId] });
+      qc.invalidateQueries({ queryKey: qk.products });
+    },
   });
 }

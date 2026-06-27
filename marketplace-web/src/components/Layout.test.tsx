@@ -14,7 +14,7 @@ function login(role: string, name = 'Demo User') {
 function Seed() {
   const { add } = useCart();
   return (
-    <button onClick={() => add({ id: 'p1', name: 'P', description: null, storeId: 's1', createdAt: 'x', price: 5, stock: 9, store: { id: 's1', name: 'Acme', slug: 'acme' } })}>
+    <button onClick={() => add({ id: 'p1', name: 'P', description: null, storeId: 's1', createdAt: 'x', price: 5, stock: 9, ratingAvg: null, ratingCount: 0, store: { id: 's1', name: 'Acme', slug: 'acme' } })}>
       seed
     </button>
   );
