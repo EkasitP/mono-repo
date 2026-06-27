@@ -7,7 +7,6 @@ vi.mock('../src/clients/inventory.js', () => ({ getStock: vi.fn() }));
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/db.js';
 import { resetDb, createCustomer, createStoreWithOwner } from './helpers.js';
-import { signToken } from '../src/auth/jwt.js';
 
 const app = createApp();
 
@@ -102,5 +101,10 @@ describe('GET /products/:id/reviews', () => {
     const created = await request(app).post(`/products/${product.id}/reviews`).set('Authorization', `Bearer ${token}`).send({ rating: 5, body: 'mine' });
     const res = await request(app).get(`/products/${product.id}/reviews`).set('Authorization', `Bearer ${token}`);
     expect(res.body.viewer).toEqual({ canReview: false, myReviewId: created.body.id });
+  });
+
+  it('returns 404 for a non-existent product', async () => {
+    const res = await request(app).get('/products/00000000-0000-0000-0000-000000000000/reviews');
+    expect(res.status).toBe(404);
   });
 });
