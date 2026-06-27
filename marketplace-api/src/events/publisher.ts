@@ -39,11 +39,28 @@ function getChannel(): Promise<ConfirmChannel> {
   return channelPromise;
 }
 
-export type OrderPlacedEvent = {
+export type OrderEvent = {
   orderId: string;
   userId: string;
   items: { productId: string; storeId: string; quantity: number; unitPrice: number }[];
 };
+
+// Placement and cancellation carry the same payload shape; consumers reuse one struct.
+export type OrderPlacedEvent = OrderEvent;
+export type OrderCancelledEvent = OrderEvent;
+
+async function publish(routingKey: string, event: OrderEvent): Promise<void> {
+  const ch = await getChannel();
+  await new Promise<void>((resolve, reject) => {
+    ch.publish(
+      EXCHANGE,
+      routingKey,
+      Buffer.from(JSON.stringify(event)),
+      { persistent: true },
+      (err) => (err ? reject(err) : resolve()),
+    );
+  });
+}
 
 /**
  * Throws if the broker is unreachable. The order route awaits this after the
@@ -51,16 +68,15 @@ export type OrderPlacedEvent = {
  * order — accepted for v1 (no outbox/retry).
  */
 export async function publishOrderPlaced(event: OrderPlacedEvent): Promise<void> {
-  const ch = await getChannel();
-  await new Promise<void>((resolve, reject) => {
-    ch.publish(
-      EXCHANGE,
-      'order.placed',
-      Buffer.from(JSON.stringify(event)),
-      { persistent: true },
-      (err) => (err ? reject(err) : resolve()),
-    );
-  });
+  await publish('order.placed', event);
+}
+
+/**
+ * Mirror of publishOrderPlaced for cancellations. Same v1 contract: awaited
+ * after the status flip is committed, so a broker outage surfaces as a 500.
+ */
+export async function publishOrderCancelled(event: OrderCancelledEvent): Promise<void> {
+  await publish('order.cancelled', event);
 }
 
 /**

@@ -13,6 +13,7 @@ import (
 type Querier interface {
 	DecrementStock(ctx context.Context, arg DecrementStockParams) (Stock, error)
 	GetStock(ctx context.Context, productID pgtype.UUID) (Stock, error)
+	IncrementStock(ctx context.Context, arg IncrementStockParams) (Stock, error)
 	UpsertStock(ctx context.Context, arg UpsertStockParams) (Stock, error)
 }
 
